@@ -1,7 +1,16 @@
-.PHONY: help install dry-run pull-settings brew lint secrets rotate
+.PHONY: help bootstrap install update dry-run pull-settings brew lint scan-history secrets rotate
 
 help: ## Show this list
 	@rg -N '^[a-z-]+:.*##' $(MAKEFILE_LIST) 2>/dev/null || grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST)
+
+bootstrap: ## Set up a brand-new Mac or Ubuntu machine from scratch
+	./bootstrap.sh
+
+update: ## Pull the latest repo, update the tools, relink, and show which secrets are due
+	git pull --ff-only
+	brew bundle --file=Brewfile
+	./install.sh
+	./secrets.sh list
 
 install: ## Link the files into your home folder and build the Claude settings
 	./install.sh
@@ -18,6 +27,9 @@ brew: ## Install the command-line tools in the Brewfile
 lint: ## Scan for secrets, check shell scripts and check .zshrc syntax
 	uvx pre-commit run --all-files
 	zsh -n .zshrc
+
+scan-history: ## Scan every commit in the repo's history for leaked secrets
+	gitleaks git --no-banner --redact .
 
 secrets: ## List private values with their last-changed date (never prints the values)
 	./secrets.sh list

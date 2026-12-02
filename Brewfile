@@ -16,6 +16,7 @@ brew "qsv"
 brew "duckdb"
 brew "ast-grep"
 brew "shellcheck"
+brew "gitleaks"
 
 # Everyday tools the shell setup expects
 brew "gh"
