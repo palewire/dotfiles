@@ -4,11 +4,11 @@ This repo holds Ben's personal config files. It is **public**.
 
 ## Rules
 
-- Never commit tokens, passwords, API keys or private URLs. Private values go in untracked files: `~/.zshrc.local` for shell variables and `~/.claude/settings.env.json` for Claude Code's `env` block.
+- Never commit tokens, passwords, API keys or private URLs. Private values live in one untracked file, `~/.zshrc.local`. Shell tokens are `export` lines. Claude Code values are plain `ANTHROPIC_...=value` lines (not exported).
 - Files in this repo mirror their path under `~`. `.zshrc` here is `~/.zshrc`, `.claude/CLAUDE.md` is `~/.claude/CLAUDE.md`.
 - Keep it working on both macOS and Ubuntu: no hard-coded `/home/...` paths, and use `__HOME__` in `.claude/settings.json`. `.zshrc` finds Homebrew itself.
 - `install.sh` links every tracked file into `~`, renaming anything already there to `NAME.bak`. It never deletes. Run `./install.sh --dry-run` first to see what it would do.
-- `.claude/settings.json` is the one file that is copied, not linked, because the live file needs the private `env` block. `./install.sh` builds the live file from the repo copy plus `~/.claude/settings.env.json`. `./install.sh --pull-settings` copies the live file back into the repo with `env` removed.
+- `.claude/settings.json` is the one file that is copied, not linked, because the live file needs the private `env` block. `./install.sh` builds the live file from the repo copy plus the `ANTHROPIC_*` lines in `~/.zshrc.local`. `./install.sh --pull-settings` copies the live file back into the repo with `env` removed.
 - `.claude/CLAUDE.md` is the single source for global agent instructions. `.codex/AGENTS.md` points to it, and `.copilot/copilot-instructions.md` and `.agents/AGENTS.md` are symlinks to it. Edit `CLAUDE.md`, not the others.
 
 ## Adding a file

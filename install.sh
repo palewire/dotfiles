@@ -11,7 +11,7 @@ set -euo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 settings=".claude/settings.json"
-env_file="$HOME/.claude/settings.env.json"
+local_file="$HOME/.zshrc.local"
 
 # Tracked files that are not linked into the home folder.
 SKIP=(README.md LICENSE AGENTS.md install.sh Makefile Brewfile .pre-commit-config.yaml .github/workflows/check.yml "$settings")
@@ -50,17 +50,27 @@ link() {
   echo "linked:         $1"
 }
 
+# Read the ANTHROPIC_* values out of ~/.zshrc.local and print them as a JSON object.
+# Starts from an empty environment so values from the current shell are ignored.
+env_from_local() {
+  [[ -f "$local_file" ]] || return 0
+  # shellcheck disable=SC2016  # the single quotes are on purpose: bash -c expands them
+  env -i HOME="$HOME" PATH="$PATH" bash -c '
+    source "$1" >/dev/null 2>&1 || true
+    for n in $(compgen -v ANTHROPIC_); do
+      jq -n --arg k "$n" --arg v "${!n}" "{(\$k): \$v}"
+    done | jq -s "add // empty"
+  ' _ "$local_file"
+}
+
 # Build ~/.claude/settings.json from the repo copy plus the private env block.
 build_settings() {
   local live="$HOME/$settings" env_json="" merged
-  if [[ -f "$env_file" ]]; then
-    env_json="$(cat "$env_file")"
-  elif [[ -f "$live" ]] && jq -e '.env' "$live" >/dev/null 2>&1; then
+  env_json="$(env_from_local)"
+  if [[ -z "$env_json" && -f "$live" ]] && jq -e '.env' "$live" >/dev/null 2>&1; then
     env_json="$(jq '.env' "$live")"
-    echo "saving env block: $live -> $env_file"
-    if ! $dry_run; then
-      (umask 077; printf '%s\n' "$env_json" > "$env_file")
-    fi
+    echo "note: no ANTHROPIC_ values in $local_file, so keeping the env block from the live settings."
+    echo "      Add them there as plain lines like ANTHROPIC_BASE_URL=... to keep everything in one file."
   fi
   merged="$(sed "s|__HOME__|$HOME|g" "$repo/$settings")"
   if [[ -n "$env_json" ]]; then
@@ -104,6 +114,6 @@ build_settings
 
 echo
 echo "Not tracked, create by hand if you need them:"
-echo "  ~/.zshrc.local    private values such as API tokens"
+echo "  ~/.zshrc.local    all private values: shell tokens, plus ANTHROPIC_* lines for Claude Code"
 $dry_run && echo && echo "(dry run: nothing was changed)"
 exit 0
