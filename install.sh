@@ -24,7 +24,8 @@ for f in .gitconfig .gitignore .zshrc .vim/vimrc .xbindkeysrc \
   .byobu/keybindings.tmux .byobu/color.tmux .byobu/datetime.tmux .byobu/profile.tmux \
   .claude/CLAUDE.md .claude/keybindings.json .claude/statusline-command.sh \
   .claude/agents/ci-triager.md .claude/agents/code-explorer.md \
-  .claude/skills/pr-review-replies/SKILL.md; do
+  .claude/skills/pr-review-replies/SKILL.md \
+  .codex/AGENTS.md .copilot/copilot-instructions.md .agents/AGENTS.md; do
   link "$f"
 done
 
