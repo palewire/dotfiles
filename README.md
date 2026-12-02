@@ -44,6 +44,11 @@ ANTHROPIC_AUTH_TOKEN=...
 
 `install.sh` copies the `ANTHROPIC_*` lines into the `env` block of `~/.claude/settings.json`. Keep the file private with `chmod 600 ~/.zshrc.local`.
 
+### Rotating a key
+
+- `make secrets` lists each private value with the date it was last changed and flags any older than 90 days. It never shows the values.
+- `make rotate NAME=TR_GATEWAY_TOKEN` asks for the new value (hidden as you type), swaps it into `~/.zshrc.local`, stamps today's date and, for `ANTHROPIC_*` values, rebuilds `~/.claude/settings.json`. Then revoke the old key where it was issued, and open a new terminal.
+
 A secret scanner runs on every commit (`uvx pre-commit install` turns it on) and on every pull request.
 
 ## Other commands

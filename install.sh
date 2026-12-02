@@ -14,7 +14,7 @@ settings=".claude/settings.json"
 local_file="$HOME/.zshrc.local"
 
 # Tracked files that are not linked into the home folder.
-SKIP=(README.md LICENSE AGENTS.md install.sh Makefile Brewfile .pre-commit-config.yaml .github/workflows/check.yml "$settings")
+SKIP=(README.md LICENSE AGENTS.md install.sh secrets.sh Makefile Brewfile .pre-commit-config.yaml .github/workflows/check.yml "$settings")
 # Files that only make sense on Linux (a Mac skips them).
 [[ "$(uname -s)" == "Linux" ]] || SKIP+=(.xbindkeysrc)
 

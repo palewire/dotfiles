@@ -11,6 +11,10 @@ This repo holds Ben's personal config files. It is **public**.
 - `.claude/settings.json` is the one file that is copied, not linked, because the live file needs the private `env` block. `./install.sh` builds the live file from the repo copy plus the `ANTHROPIC_*` lines in `~/.zshrc.local`. `./install.sh --pull-settings` copies the live file back into the repo with `env` removed.
 - `.claude/CLAUDE.md` is the single source for global agent instructions. `.codex/AGENTS.md` points to it, and `.copilot/copilot-instructions.md` and `.agents/AGENTS.md` are symlinks to it. Edit `CLAUDE.md`, not the others.
 
+## Rotating private values
+
+`./secrets.sh list` shows names, last-changed dates and ages (never values). `./secrets.sh set NAME` swaps in a new value. Never print, log or commit a value. Do not ask Ben to paste one into chat.
+
 ## Adding a file
 
 Put it in the repo at the same path it has under `~` and commit it. `install.sh` finds it by itself. Files that should not be linked go in the `SKIP` list at the top of `install.sh`.
