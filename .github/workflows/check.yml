@@ -1,0 +1,41 @@
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install zsh and jq (Ubuntu)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y zsh jq
+      - name: Install jq (Mac)
+        if: runner.os == 'macOS'
+        run: brew install jq
+      - name: Secrets, shell scripts and whitespace
+        run: |
+          pip install pre-commit
+          pre-commit run --all-files
+      - name: zsh syntax
+        run: zsh -n .zshrc
+      - name: Install into a throwaway home folder
+        run: |
+          export HOME="$(mktemp -d)"
+          ./install.sh --dry-run
+          ./install.sh
+          test -L "$HOME/.zshrc"
+          test -L "$HOME/.claude/CLAUDE.md"
+          jq -e . "$HOME/.claude/settings.json" > /dev/null
+          ! grep -q __HOME__ "$HOME/.claude/settings.json"
+          ./install.sh | grep -q "already linked"

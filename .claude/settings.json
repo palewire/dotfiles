@@ -53,19 +53,19 @@
       "Bash(tippecanoe-decode:*)",
       "Bash(tile-join:*)",
       "Bash(pmtiles:*)",
-      "Read(//home/palewire/Code/**)",
+      "Read(/__HOME__/Code/**)",
       "Read(//tmp/**)",
       "WebFetch",
       "WebSearch",
       "mcp__jupyter",
       "mcp__plugin_context7_context7",
-      "Edit(//home/palewire/.claude/settings.json)",
-      "Edit(//home/palewire/.claude/settings.local.json)",
-      "Write(//home/palewire/.claude/settings.json)"
+      "Edit(/__HOME__/.claude/settings.json)",
+      "Edit(/__HOME__/.claude/settings.local.json)",
+      "Write(/__HOME__/.claude/settings.json)"
     ],
     "defaultMode": "auto",
     "additionalDirectories": [
-      "/home/palewire/Code",
+      "__HOME__/Code",
       "/tmp"
     ]
   },
