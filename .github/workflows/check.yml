@@ -39,3 +39,9 @@ jobs:
           jq -e . "$HOME/.claude/settings.json" > /dev/null
           ! grep -q __HOME__ "$HOME/.claude/settings.json"
           ./install.sh | grep -q "already linked"
+      - name: Rotate a private value in a throwaway home folder
+        run: |
+          export HOME="$(mktemp -d)"
+          echo "dummy-value" | ./secrets.sh set TEST_TOKEN
+          ./secrets.sh list | grep -q "0 days old"
+          grep -q "^export TEST_TOKEN=" "$HOME/.zshrc.local"
