@@ -25,7 +25,7 @@ set textwidth=0
 set wrapmargin=0
 
 " Line width warning bar on the right
-set colorcolumn=121  
+set colorcolumn=121
 set visualbell
 
 " Cursor briefly jumps to matching brace when you insert one

@@ -78,10 +78,18 @@ HISTSIZE=50000
 SAVEHIST=50000
 setopt SHARE_HISTORY HIST_IGNORE_ALL_DUPS HIST_REDUCE_BLANKS
 
+# Find Homebrew. It lives in a different place on an Apple Silicon Mac,
+# an Intel Mac and Ubuntu. BREW_BIN_DIR stays empty if it isn't installed.
+BREW_BIN_DIR=
+for _brew in /opt/homebrew/bin/brew /usr/local/bin/brew /home/linuxbrew/.linuxbrew/bin/brew; do
+  if [[ -x $_brew ]]; then BREW_BIN_DIR=${_brew:h}; break; fi
+done
+unset _brew
+
 # Homebrew's tab completions (fnm and others). This has to be added before
 # oh-my-zsh builds its completion list below, but `brew shellenv` runs much
 # later, so add the folder here by hand.
-fpath=(/home/linuxbrew/.linuxbrew/share/zsh/site-functions $fpath)
+[[ -n $BREW_BIN_DIR ]] && fpath=(${BREW_BIN_DIR:h}/share/zsh/site-functions $fpath)
 
 source $ZSH/oh-my-zsh.sh
 
@@ -115,7 +123,9 @@ source $ZSH/oh-my-zsh.sh
 # .node-version or .tool-versions whenever you enter its folder (or a subfolder),
 # and falls back to the default (`fnm default <version>`) everywhere else.
 # Brew's PATH is added further down, so find fnm directly if it isn't there yet.
-eval "$(/home/linuxbrew/.linuxbrew/bin/fnm env --use-on-cd --version-file-strategy=recursive --corepack-enabled --shell zsh)"
+if [[ -x $BREW_BIN_DIR/fnm ]]; then
+  eval "$($BREW_BIN_DIR/fnm env --use-on-cd --version-file-strategy=recursive --corepack-enabled --shell zsh)"
+fi
 
 # rbenv
 # Static path instead of `eval "$(rbenv init -)"`, which cost about 90 ms per
@@ -124,11 +134,11 @@ eval "$(/home/linuxbrew/.linuxbrew/bin/fnm env --use-on-cd --version-file-strate
 export PATH="$HOME/.rbenv/shims:$PATH"
 
 # Fly.io
-export FLYCTL_INSTALL="/home/palewire/.fly"
+export FLYCTL_INSTALL="$HOME/.fly"
 export PATH="$FLYCTL_INSTALL/bin:$PATH"
 
-# MySQL
-export PATH="$PATH:/opt/mssql-tools18/bin"
+# SQL Server command-line tools (Ubuntu only)
+[[ -d /opt/mssql-tools18/bin ]] && export PATH="$PATH:/opt/mssql-tools18/bin"
 
 # uv
 # uv errors if UV_ENV_FILE points at a missing file, and has no "load it if it
@@ -149,7 +159,11 @@ export GIT_MERGE_AUTOEDIT=no
 alias gp='git pull && git push'
 
 # pnpm
-export PNPM_HOME="/home/palewire/.local/share/pnpm"
+if [[ $OSTYPE == darwin* ]]; then
+  export PNPM_HOME="$HOME/Library/pnpm"
+else
+  export PNPM_HOME="$HOME/.local/share/pnpm"
+fi
 case ":$PATH:" in
   *":$PNPM_HOME:"*) ;;
   *) export PATH="$PNPM_HOME:$PATH" ;;
@@ -158,7 +172,7 @@ esac
 
 export PATH="$HOME/.local/bin:$PATH"
 
-eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv zsh)"
+[[ -n $BREW_BIN_DIR ]] && eval "$($BREW_BIN_DIR/brew shellenv zsh)"
 
 # fzf: Ctrl+R fuzzy history, Ctrl+T fuzzy files, Alt+C fuzzy folders
 # (after brew's PATH so the command is found)

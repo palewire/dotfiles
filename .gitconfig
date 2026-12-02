@@ -11,7 +11,7 @@
         a  = add
 [core]
         editor = vim
-        excludesfile = /home/palewire/.gitignore
+        excludesfile = ~/.gitignore
 [commit]
         gpgsign = true
 [gpg]
@@ -26,12 +26,12 @@
         rebase = false
 [credential "https://github.com"]
         helper =
-        helper = !/usr/bin/gh auth git-credential
+        helper = !gh auth git-credential
 [push]
         default = current
         autoSetupRemote = true
 [credential "https://gist.github.com"]
         helper =
-        helper = !/usr/bin/gh auth git-credential
+        helper = !gh auth git-credential
 [protocol]
         version = 2
