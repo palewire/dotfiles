@@ -1,0 +1,115 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(ls:*)",
+      "Bash(cat:*)",
+      "Bash(head:*)",
+      "Bash(tail:*)",
+      "Bash(wc:*)",
+      "Bash(grep:*)",
+      "Bash(rg:*)",
+      "Bash(find:*)",
+      "Bash(sort:*)",
+      "Bash(awk:*)",
+      "Bash(sed:*)",
+      "Bash(xargs:*)",
+      "Bash(echo:*)",
+      "Bash(file:*)",
+      "Bash(which:*)",
+      "Bash(diff:*)",
+      "Bash(jq:*)",
+      "Bash(curl:*)",
+      "Bash(mkdir:*)",
+      "Bash(cp:*)",
+      "Bash(mv:*)",
+      "Bash(touch:*)",
+      "Bash(chmod:*)",
+      "Bash(rmdir:*)",
+      "Bash(lsof:*)",
+      "Bash(ps:*)",
+      "Bash(kill:*)",
+      "Bash(ffmpeg:*)",
+      "Bash(convert:*)",
+      "Bash(col:*)",
+      "Bash(git:*)",
+      "Bash(gh:*)",
+      "Bash(uv:*)",
+      "Bash(make:*)",
+      "Bash(python:*)",
+      "Bash(python3:*)",
+      "Bash(pytest:*)",
+      "Bash(ruff:*)",
+      "Bash(ty:*)",
+      "Bash(pre-commit:*)",
+      "Bash(pip:*)",
+      "Bash(rcm:*)",
+      "Bash(.venv/bin/*)",
+      "Bash(node:*)",
+      "Bash(npm:*)",
+      "Bash(npx:*)",
+      "Bash(pnpm:*)",
+      "Bash(aws s3:*)",
+      "Bash(tippecanoe:*)",
+      "Bash(tippecanoe-decode:*)",
+      "Bash(tile-join:*)",
+      "Bash(pmtiles:*)",
+      "Read(//home/palewire/Code/**)",
+      "Read(//tmp/**)",
+      "WebFetch",
+      "WebSearch",
+      "mcp__jupyter",
+      "mcp__plugin_context7_context7",
+      "Edit(//home/palewire/.claude/settings.json)",
+      "Edit(//home/palewire/.claude/settings.local.json)",
+      "Write(//home/palewire/.claude/settings.json)"
+    ],
+    "defaultMode": "auto",
+    "additionalDirectories": [
+      "/home/palewire/Code",
+      "/tmp"
+    ]
+  },
+  "model": "sonnet",
+  "statusLine": {
+    "type": "command",
+    "command": "bash ~/.claude/statusline-command.sh"
+  },
+  "enabledPlugins": {
+    "pyright-lsp@claude-plugins-official": true,
+    "typescript-lsp@claude-plugins-official": true,
+    "context7@claude-plugins-official": true
+  },
+  "effortLevel": "medium",
+  "skipWorkflowUsageWarning": true,
+  "theme": "auto",
+  "autoCompactEnabled": true,
+  "autoMode": {
+    "environment": [
+      "### Org-wide",
+      "**Organization**: Reuters (Thomson Reuters). Work repos are often under the `tr` GitHub org; personal and teaching repos are under `palewire`.",
+      "**Cloud provider(s)**: AWS (S3 and Athena). Publishing to Reuters buckets and graphics.thomsonreuters.com is routine in Reuters repos, following each repo's AGENTS.md.",
+      "**Source control**: GitHub through the `gh` CLI as the `palewire` user. Pushing a feature branch and opening a pull request is normal; never push straight to a repo's protected default branch.",
+      "**Secrets management**: `.env` files (gitignored) and GitHub Actions secrets. Never commit `.env` or print credential values into commits, issues or pull requests.",
+      "**Network posture**: Ordinary developer machine with open internet. Public paste or gist services are outside the trust boundary.",
+      "### User-specific",
+      "**Primary use of Claude Code**: Data journalism and software development across the repos in ~/Code: Python pipelines (uv, ruff, ty, pytest), SvelteKit sites (pnpm), and Jupyter notebooks.",
+      "**Working style**: Moving quickly and accepting risk is fine for local work and feature branches. Read each repo's AGENTS.md for its branching and deploy rules before pushing or publishing.",
+      "**Settings authorization**: Ben has explicitly authorized Claude to edit ~/.claude/settings.json and ~/.claude/settings.local.json on his behalf, keeping a backup first and reporting what changed.",
+      "**Ignorable CI**: The Snyk and WIP checks are known to be broken or empty and should not block work."
+    ]
+  },
+  "modelSettings": {
+    "claude-sonnet-5-5": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-opus-5-5": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-fable-5-2": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-haiku-5-5": {
+      "autoCompactWindow": 1000000
+    }
+  }
+}

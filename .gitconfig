@@ -1,13 +1,13 @@
 [user]
-        email = b@palewi.re 
+        email = b@palewi.re
         name = palewire
         signingkey = A5AD4A9AD42D69AB
 [alias]
         ci = commit -am
         co = checkout
         st = status
-        po = pull origin
-        p  = push
+        pl = pull
+        ps  = push origin
         a  = add
 [core]
         editor = vim
@@ -27,3 +27,11 @@
 [credential "https://github.com"]
         helper =
         helper = !/usr/bin/gh auth git-credential
+[push]
+        default = current
+        autoSetupRemote = true
+[credential "https://gist.github.com"]
+        helper =
+        helper = !/usr/bin/gh auth git-credential
+[protocol]
+        version = 2
