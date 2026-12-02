@@ -26,3 +26,7 @@ Put it in the repo at the same path it has under `~` and commit it. `install.sh`
 ## Checks
 
 Run `make scan-history` after any change to how secrets are handled. Run `make lint` (or `uvx pre-commit run --all-files`). A GitHub Action runs the same checks on Ubuntu and macOS. It scans for secrets with gitleaks, runs shellcheck and fixes whitespace.
+
+## Changelog and releases
+
+Add a line under `Unreleased` in `CHANGELOG.md` for any change someone using these dotfiles would notice. Skip internal tidying. Follow `RELEASING.md` to cut a release. Do not create tags or GitHub Releases without Ben's explicit approval.
