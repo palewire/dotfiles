@@ -14,7 +14,7 @@ settings=".claude/settings.json"
 local_file="$HOME/.zshrc.local"
 
 # Tracked files that are not linked into the home folder.
-SKIP=(README.md LICENSE AGENTS.md install.sh secrets.sh Makefile Brewfile .pre-commit-config.yaml .github/workflows/check.yml "$settings")
+SKIP=(README.md LICENSE AGENTS.md install.sh bootstrap.sh secrets.sh Makefile Brewfile .pre-commit-config.yaml .github/workflows/check.yml "$settings")
 # Files that only make sense on Linux (a Mac skips them).
 [[ "$(uname -s)" == "Linux" ]] || SKIP+=(.xbindkeysrc)
 
@@ -35,19 +35,20 @@ run() {
   if $dry_run; then echo "  would run: $*"; else "$@"; fi
 }
 
+# Link repo path $1 to home path $2 (defaults to the same path).
 link() {
-  local src="$repo/$1" dest="$HOME/$1"
+  local src="$repo/$1" dest="$HOME/${2:-$1}"
   if [[ -L "$dest" && "$(readlink "$dest")" == "$src" ]]; then
-    echo "already linked: $1"
+    echo "already linked: ${2:-$1}"
     return
   fi
   run mkdir -p "$(dirname "$dest")"
   if [[ -e "$dest" || -L "$dest" ]]; then
     run mv "$dest" "$dest.bak"
-    echo "moved aside:    $1 -> $1.bak"
+    echo "moved aside:    ${2:-$1} -> ${2:-$1}.bak"
   fi
   run ln -s "$src" "$dest"
-  echo "linked:         $1"
+  echo "linked:         ${2:-$1}"
 }
 
 # Read the ANTHROPIC_* values out of ~/.zshrc.local and print them as a JSON object.
@@ -111,6 +112,32 @@ while IFS= read -r f; do
 done < <(git ls-files)
 
 build_settings
+
+# Share each skill with the other agents, one folder at a time so Codex keeps its own skills.
+for skill in "$repo"/.claude/skills/*/; do
+  name="$(basename "$skill")"
+  link ".claude/skills/$name" ".agents/skills/$name"
+  link ".claude/skills/$name" ".codex/skills/$name"
+done
+
+# Confirm the instruction files all lead back to CLAUDE.md.
+check_pointers() {
+  local ok=true
+  for f in .copilot/copilot-instructions.md .agents/AGENTS.md; do
+    if cmp -s "$HOME/.claude/CLAUDE.md" "$HOME/$f"; then echo "ok:             $f matches CLAUDE.md"
+    else echo "PROBLEM:        $f does not match CLAUDE.md" >&2; ok=false; fi
+  done
+  if grep -q "CLAUDE.md" "$HOME/.codex/AGENTS.md" 2>/dev/null; then echo "ok:             .codex/AGENTS.md points to CLAUDE.md"
+  else echo "PROBLEM:        .codex/AGENTS.md does not mention CLAUDE.md" >&2; ok=false; fi
+  for skill in "$repo"/.claude/skills/*/; do
+    for d in .claude .agents .codex; do
+      if [[ -s "$HOME/$d/skills/$(basename "$skill")/SKILL.md" ]]; then :
+      else echo "PROBLEM:        $d/skills/$(basename "$skill") is missing" >&2; ok=false; fi
+    done
+  done
+  $ok
+}
+if ! $dry_run; then check_pointers || { echo "Fix the problems above and run again." >&2; exit 1; }; fi
 
 echo
 echo "Not tracked, create by hand if you need them:"

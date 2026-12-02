@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Set up a brand-new Mac or Ubuntu machine with one command.
+# Safe to run again: every step checks first and skips what is already done.
+#
+# Usage:
+#   ./bootstrap.sh            do everything
+#   ./bootstrap.sh --dry-run  say what would happen, change nothing
+#
+# Steps: basic packages, Homebrew, oh-my-zsh and its two plugins, the tools in
+# the Brewfile, then ./install.sh to link the dotfiles.
+set -euo pipefail
+
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+dry_run=false
+[[ "${1:-}" == "--dry-run" ]] && dry_run=true
+
+step() { echo; echo "==> $*"; }
+run() { if $dry_run; then echo "  would run: $*"; else "$@"; fi; }
+
+case "$(uname -s)" in
+  Darwin) os=mac ;;
+  Linux) os=linux ;;
+  *) echo "Only macOS and Ubuntu are supported." >&2; exit 1 ;;
+esac
+
+step "Basic packages"
+if [[ $os == mac ]]; then
+  if xcode-select -p >/dev/null 2>&1; then echo "Command line tools already installed."
+  else run xcode-select --install; echo "Finish the installer window that opens, then run this script again."; $dry_run || exit 0; fi
+else
+  pkgs=(zsh git curl build-essential procps file byobu xbindkeys vim gnupg jq)
+  missing=()
+  for p in "${pkgs[@]}"; do dpkg -s "$p" >/dev/null 2>&1 || missing+=("$p"); done
+  if ((${#missing[@]})); then run sudo apt-get install -y "${missing[@]}"
+  else echo "All apt packages already installed."; fi
+fi
+
+step "Homebrew"
+brew_bin=""
+for b in /opt/homebrew/bin/brew /usr/local/bin/brew /home/linuxbrew/.linuxbrew/bin/brew; do
+  [[ -x $b ]] && { brew_bin=$b; break; }
+done
+if [[ -n $brew_bin ]]; then echo "Already installed at $brew_bin"
+else
+  if $dry_run; then echo "  would run: the official Homebrew installer (https://brew.sh)"
+  else
+    NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+    for b in /opt/homebrew/bin/brew /usr/local/bin/brew /home/linuxbrew/.linuxbrew/bin/brew; do
+      [[ -x $b ]] && { brew_bin=$b; break; }
+    done
+  fi
+fi
+[[ -n $brew_bin ]] && eval "$("$brew_bin" shellenv)"
+
+step "oh-my-zsh and plugins"
+if [[ -d $HOME/.oh-my-zsh ]]; then echo "oh-my-zsh already installed."
+else run env RUNZSH=no CHSH=no KEEP_ZSHRC=yes sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended --keep-zshrc; fi
+custom="${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}"
+for plugin in zsh-autosuggestions zsh-syntax-highlighting; do
+  if [[ -d $custom/plugins/$plugin ]]; then echo "$plugin already installed."
+  else run git clone --depth 1 "https://github.com/zsh-users/$plugin" "$custom/plugins/$plugin"; fi
+done
+
+step "Tools from the Brewfile"
+if [[ -n $brew_bin ]]; then run brew bundle --file="$repo/Brewfile"
+else echo "Homebrew not available (dry run), skipping."; fi
+
+step "Link the dotfiles"
+if $dry_run; then "$repo/install.sh" --dry-run | sed 's/^/  /'; else "$repo/install.sh"; fi
+
+step "Still to do by hand"
+echo "  1. Make zsh your login shell:      chsh -s \$(which zsh)"
+echo "  2. Create ~/.zshrc.local with your private values (see README), then: make install"
+echo "  3. Sign in to GitHub:              gh auth login"
+echo "  4. Import your GPG key so signed commits work"
+echo "  5. Turn on the commit checks:      cd $repo && uvx pre-commit install"
