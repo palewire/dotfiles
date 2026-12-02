@@ -15,10 +15,14 @@ This repo holds Ben's personal config files. It is **public**.
 
 `./secrets.sh list` shows names, last-changed dates and ages (never values). `./secrets.sh set NAME` swaps in a new value. Never print, log or commit a value. Do not ask Ben to paste one into chat.
 
+## Setting up a new machine
+
+`make bootstrap` (`./bootstrap.sh`) does the whole setup on macOS or Ubuntu. `make update` refreshes an existing machine. New skills go in `.claude/skills/NAME/`. The installer shares them with Codex and other agents by itself.
+
 ## Adding a file
 
 Put it in the repo at the same path it has under `~` and commit it. `install.sh` finds it by itself. Files that should not be linked go in the `SKIP` list at the top of `install.sh`.
 
 ## Checks
 
-Run `make lint` (or `uvx pre-commit run --all-files`). A GitHub Action runs the same checks on Ubuntu and macOS. It scans for secrets with gitleaks, runs shellcheck and fixes whitespace.
+Run `make scan-history` after any change to how secrets are handled. Run `make lint` (or `uvx pre-commit run --all-files`). A GitHub Action runs the same checks on Ubuntu and macOS. It scans for secrets with gitleaks, runs shellcheck and fixes whitespace.

@@ -4,24 +4,19 @@ My config files for git, zsh, vim, byobu, Claude Code and other coding agents. T
 
 ## Set up a new machine
 
-1. **Install the basics.**
-   - macOS: `xcode-select --install`, then install [Homebrew](https://brew.sh).
-   - Ubuntu: `sudo apt install -y zsh git curl build-essential byobu xbindkeys vim gnupg`, then install [Homebrew](https://brew.sh). Make zsh your shell with `chsh -s $(which zsh)`.
-2. **Install oh-my-zsh and the two plugins `.zshrc` uses.**
-   ```sh
-   sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended --keep-zshrc
-   git clone https://github.com/zsh-users/zsh-autosuggestions ~/.oh-my-zsh/custom/plugins/zsh-autosuggestions
-   git clone https://github.com/zsh-users/zsh-syntax-highlighting ~/.oh-my-zsh/custom/plugins/zsh-syntax-highlighting
-   ```
-3. **Clone this repo and install the tools.**
-   ```sh
-   git clone https://github.com/palewire/dotfiles ~/Code/dotfiles
-   cd ~/Code/dotfiles
-   make brew
-   ```
-4. **Check, then install.** `make dry-run` shows what will happen. `make install` does it. Anything already in your home folder is renamed to `NAME.bak`, never deleted.
-5. **Add the private values** to `~/.zshrc.local` (see below), then run `make install` again so Claude Code gets them.
-6. **Sign in:** `gh auth login`, and import your GPG key so signed commits work.
+```sh
+git clone https://github.com/palewire/dotfiles ~/Code/dotfiles
+cd ~/Code/dotfiles
+make bootstrap
+```
+
+`make bootstrap` works on macOS and Ubuntu and is safe to run again. It installs the basic packages, Homebrew, oh-my-zsh and its two plugins, and the tools in the `Brewfile`. Then it runs the installer. Run `./bootstrap.sh --dry-run` first to see what it would do. Anything already in your home folder is renamed to `NAME.bak`, never deleted.
+
+When it finishes it lists the few things left to do by hand: make zsh your login shell, create `~/.zshrc.local` (see below), sign in with `gh auth login`, and import your GPG key.
+
+## Keeping up to date
+
+`make update` pulls the latest repo, updates the tools, relinks the files and shows which private values are due for rotation.
 
 ## What the installer does
 
@@ -30,7 +25,7 @@ My config files for git, zsh, vim, byobu, Claude Code and other coding agents. T
 - Builds `~/.claude/settings.json` from `.claude/settings.json` plus the `ANTHROPIC_*` lines in `~/.zshrc.local`, filling in your home folder path.
 - `make pull-settings` copies your live Claude settings back into the repo, with the private block removed, so you can review and commit changes.
 
-Codex, Copilot and generic agents read short files that point back to `.claude/CLAUDE.md`, so global instructions are written once.
+Codex, Copilot and generic agents read short files that point back to `.claude/CLAUDE.md`, so global instructions are written once. Skills in `.claude/skills/` are linked into `~/.agents/skills` and `~/.codex/skills` too, one folder at a time so Codex keeps its own. After linking, the installer checks that every pointer still resolves.
 
 ## Private values (not in the repo)
 
@@ -53,5 +48,6 @@ A secret scanner runs on every commit (`uvx pre-commit install` turns it on) and
 
 ## Other commands
 
+- `make scan-history` scans every commit in the repo for leaked secrets.
 - `make lint` runs the secret scan, shell script checks and a `.zshrc` syntax check.
 - `make help` lists everything.
