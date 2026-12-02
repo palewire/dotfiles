@@ -1,0 +1,20 @@
+# Agent instructions for this repo
+
+This repo holds Ben's personal config files. It is **public**.
+
+## Rules
+
+- Never commit tokens, passwords, API keys or private URLs. Private values go in untracked files: `~/.zshrc.local` for shell variables and `~/.claude/settings.env.json` for Claude Code's `env` block.
+- Files in this repo mirror their path under `~`. `.zshrc` here is `~/.zshrc`, `.claude/CLAUDE.md` is `~/.claude/CLAUDE.md`.
+- Keep it working on both macOS and Ubuntu: no hard-coded `/home/...` paths, and use `__HOME__` in `.claude/settings.json`. `.zshrc` finds Homebrew itself.
+- `install.sh` links every tracked file into `~`, renaming anything already there to `NAME.bak`. It never deletes. Run `./install.sh --dry-run` first to see what it would do.
+- `.claude/settings.json` is the one file that is copied, not linked, because the live file needs the private `env` block. `./install.sh` builds the live file from the repo copy plus `~/.claude/settings.env.json`. `./install.sh --pull-settings` copies the live file back into the repo with `env` removed.
+- `.claude/CLAUDE.md` is the single source for global agent instructions. `.codex/AGENTS.md` points to it, and `.copilot/copilot-instructions.md` and `.agents/AGENTS.md` are symlinks to it. Edit `CLAUDE.md`, not the others.
+
+## Adding a file
+
+Put it in the repo at the same path it has under `~` and commit it. `install.sh` finds it by itself. Files that should not be linked go in the `SKIP` list at the top of `install.sh`.
+
+## Checks
+
+Run `make lint` (or `uvx pre-commit run --all-files`). A GitHub Action runs the same checks on Ubuntu and macOS. It scans for secrets with gitleaks, runs shellcheck and fixes whitespace.
