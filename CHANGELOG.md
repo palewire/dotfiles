@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-04
+
 ### Changed
 
 - `~/.gitconfig` is now a small private file that loads the repo's `.gitconfig`, not a link to it. Tools that run `git config --global` can no longer write private settings into the public repo. `./install.sh` makes the switch by itself ([#18]).
@@ -66,7 +68,8 @@ First numbered release.
 - Keep all private values in one untracked file, `~/.zshrc.local`, and manage
   them with `secrets.sh` ([#6]).
 
-[Unreleased]: https://github.com/palewire/dotfiles/compare/1.2.0...HEAD
+[Unreleased]: https://github.com/palewire/dotfiles/compare/1.3.0...HEAD
+[1.3.0]: https://github.com/palewire/dotfiles/compare/1.2.0...1.3.0
 [1.2.0]: https://github.com/palewire/dotfiles/compare/1.1.1...1.2.0
 [1.1.1]: https://github.com/palewire/dotfiles/compare/1.1.0...1.1.1
 [1.1.0]: https://github.com/palewire/dotfiles/compare/1.0.0...1.1.0
