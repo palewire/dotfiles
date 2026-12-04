@@ -14,8 +14,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
-- `.zshrc` now matches the work Mac: `ys` theme, lazy-loaded nvm (replacing fnm and rbenv), saved tab completions, and the company gateway moved to `~/.zshrc.local`.
-- Claude instructions and the status line follow the Ghostty setup, with no Byobu or tmux.
+- `.zshrc` now matches the work Mac: lazy-loaded nvm (replacing fnm and rbenv), saved tab completions, and the company gateway moved to `~/.zshrc.local`.
+- Claude instructions follow the Ghostty setup, with no Byobu or tmux.
 - Byobu is no longer installed by the Brewfile.
 
 ### Fixed
