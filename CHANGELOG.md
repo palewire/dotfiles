@@ -6,11 +6,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-04
+
+### Added
+
+- `mise` in the `Brewfile`. It manages Ruby only, replacing rbenv, and `.zshrc` activates it. Setup steps are in the README ([#20]).
+- `.aws/config` sets a default region of us-west-2, so plain `aws` commands work without a profile ([#20]).
+
+### Changed
+
+- fnm is the standard Node version manager on every machine. It is in the `Brewfile` and `.zshrc` loads it. nvm is gone ([#20]).
+
 ### Fixed
 
-- `.aws/config` sets a default region of us-west-2, so plain `aws` commands work without a profile.
-- fnm is the standard Node version manager again, on every machine. It is back in the `Brewfile`, `.zshrc` loads it, and nvm is gone. Ruby now comes from mise (Node stays with fnm), replacing rbenv. `mise` is in the `Brewfile` and `.zshrc` activates it.
-- `./install.sh` no longer links `CHANGELOG.md` and `RELEASING.md` into the home folder.
+- fnm's Node now wins over the copy Homebrew installs as a dependency of the language servers. `.zshrc` loads fnm after Homebrew's PATH setup ([#21]).
+- `./install.sh` no longer links `CHANGELOG.md` and `RELEASING.md` into the home folder ([#20]).
 
 ## [1.3.0] - 2026-12-04
 
@@ -74,7 +84,8 @@ First numbered release.
 - Keep all private values in one untracked file, `~/.zshrc.local`, and manage
   them with `secrets.sh` ([#6]).
 
-[Unreleased]: https://github.com/palewire/dotfiles/compare/1.3.0...HEAD
+[Unreleased]: https://github.com/palewire/dotfiles/compare/1.4.0...HEAD
+[1.4.0]: https://github.com/palewire/dotfiles/compare/1.3.0...1.4.0
 [1.3.0]: https://github.com/palewire/dotfiles/compare/1.2.0...1.3.0
 [1.2.0]: https://github.com/palewire/dotfiles/compare/1.1.1...1.2.0
 [1.1.1]: https://github.com/palewire/dotfiles/compare/1.1.0...1.1.1
@@ -88,3 +99,5 @@ First numbered release.
 [#14]: https://github.com/palewire/dotfiles/pull/14
 [#16]: https://github.com/palewire/dotfiles/pull/16
 [#18]: https://github.com/palewire/dotfiles/pull/18
+[#20]: https://github.com/palewire/dotfiles/pull/20
+[#21]: https://github.com/palewire/dotfiles/issues/21

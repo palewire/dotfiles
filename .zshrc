@@ -146,23 +146,6 @@ update-completions() {
 # alias zshconfig="mate ~/.zshrc"
 # alias ohmyzsh="mate ~/.oh-my-zsh"
 
-# fnm (Node versions): switches to the version a project pins in .nvmrc,
-# .node-version or .tool-versions whenever you enter its folder (or a subfolder),
-# and falls back to the default (`fnm default <version>`) everywhere else.
-# Brew's PATH is added further down, so find fnm directly if it isn't there yet.
-if [[ -x $BREW_BIN_DIR/fnm ]]; then
-  eval "$($BREW_BIN_DIR/fnm env --use-on-cd --version-file-strategy=recursive --corepack-enabled --shell zsh)"
-fi
-
-# mise manages Ruby only (Node stays with fnm above). Ruby versions come from a
-# project's .ruby-version or Gemfile once enabled with:
-#   mise settings add idiomatic_version_file_enable_tools ruby
-# and the default for everywhere else is set with: mise use --global ruby@4.0
-# Brew's PATH is added further down, so find mise directly if it isn't there yet.
-if [[ -x $BREW_BIN_DIR/mise ]]; then
-  eval "$($BREW_BIN_DIR/mise activate zsh)"
-fi
-
 # Cargo (Rust) tools, if installed.
 [[ -r "$HOME/.cargo/env" ]] && . "$HOME/.cargo/env"
 
@@ -206,6 +189,22 @@ esac
 export PATH="$HOME/.local/bin:$PATH"
 
 [[ -n $BREW_BIN_DIR ]] && eval "$($BREW_BIN_DIR/brew shellenv zsh)"
+
+# fnm (Node versions): switches to the version a project pins in .nvmrc,
+# .node-version or .tool-versions whenever you enter its folder (or a subfolder),
+# and falls back to the default (`fnm default <version>`) everywhere else.
+# This comes after brew's PATH on purpose, so fnm's Node wins over Homebrew's own Node.
+if [[ -x $BREW_BIN_DIR/fnm ]]; then
+  eval "$($BREW_BIN_DIR/fnm env --use-on-cd --version-file-strategy=recursive --corepack-enabled --shell zsh)"
+fi
+
+# mise manages Ruby only (Node stays with fnm above). Ruby versions come from a
+# project's .ruby-version or Gemfile once enabled with:
+#   mise settings add idiomatic_version_file_enable_tools ruby
+# and the default for everywhere else is set with: mise use --global ruby@4.0
+if [[ -x $BREW_BIN_DIR/mise ]]; then
+  eval "$($BREW_BIN_DIR/mise activate zsh)"
+fi
 
 # fzf: Ctrl+R fuzzy history, Ctrl+T fuzzy files, Alt+C fuzzy folders
 # (after brew's PATH so the command is found)
