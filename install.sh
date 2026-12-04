@@ -14,7 +14,7 @@ settings=".claude/settings.json"
 local_file="$HOME/.zshrc.local"
 
 # Tracked files that are not linked into the home folder.
-SKIP=(README.md LICENSE AGENTS.md install.sh bootstrap.sh secrets.sh Makefile Brewfile Brewfile.mac .pre-commit-config.yaml .github/workflows/check.yml "$settings")
+SKIP=(README.md LICENSE AGENTS.md install.sh bootstrap.sh secrets.sh Makefile Brewfile Brewfile.mac .gitconfig .pre-commit-config.yaml .github/workflows/check.yml "$settings")
 # Files that only make sense on Linux (a Mac skips them).
 [[ "$(uname -s)" == "Linux" ]] || SKIP+=(.xbindkeysrc)
 
@@ -112,6 +112,30 @@ while IFS= read -r f; do
 done < <(git ls-files)
 
 build_settings
+
+# ~/.gitconfig is NOT linked to the repo. Tools that run `git config --global`
+# write to that file, and this repo is public. So ~/.gitconfig is a small private
+# file that loads the repo's .gitconfig, and anything those tools add stays out of git.
+setup_gitconfig() {
+  local dest="$HOME/.gitconfig" src="$repo/.gitconfig"
+  if [[ -f "$dest" && ! -L "$dest" ]] && grep -qF "path = $src" "$dest"; then
+    echo "already set up: .gitconfig loads $src"
+    return
+  fi
+  if [[ -L "$dest" ]]; then
+    # An older install linked it to the repo. Remove only the link.
+    run rm "$dest"
+    echo "removed link:   .gitconfig (it pointed into the repo)"
+  elif [[ -e "$dest" ]]; then
+    run mv "$dest" "$dest.bak"
+    echo "moved aside:    .gitconfig -> .gitconfig.bak"
+  fi
+  if ! $dry_run; then
+    (umask 077; printf '# Private. Written by the dotfiles install.sh, and safe for git config --global to edit.\n# The shared settings come from the repo file below.\n[include]\n\tpath = %s\n' "$src" > "$dest")
+  fi
+  echo "created:        .gitconfig (loads $src)"
+}
+setup_gitconfig
 
 # oh-my-zsh plugins that .zshrc lists but oh-my-zsh does not ship. A plain git
 # clone works the same on a Mac and on Ubuntu, and a plugin already there is left alone.

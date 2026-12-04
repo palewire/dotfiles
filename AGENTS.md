@@ -5,6 +5,7 @@ This repo holds Ben's personal config files. It is **public**.
 ## Rules
 
 - Never commit tokens, passwords, API keys or private URLs. Private values live in one untracked file, `~/.zshrc.local`. Shell tokens are `export` lines. Claude Code values are plain `ANTHROPIC_...=value` lines (not exported).
+- `.gitconfig` is the one file that is not linked: `~/.gitconfig` is a private file that includes the repo's copy, so `git config --global` can't write into this public repo. Do not turn it back into a link.
 - Files in this repo mirror their path under `~`. `.zshrc` here is `~/.zshrc`, `.claude/CLAUDE.md` is `~/.claude/CLAUDE.md`.
 - Keep it working on both macOS and Ubuntu: no hard-coded `/home/...` paths, and use `__HOME__` in `.claude/settings.json`. `.zshrc` finds Homebrew itself.
 - `install.sh` links every tracked file into `~`, renaming anything already there to `NAME.bak`. It never deletes. Run `./install.sh --dry-run` first to see what it would do.
