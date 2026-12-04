@@ -77,7 +77,24 @@
   "enabledPlugins": {
     "pyright-lsp@claude-plugins-official": true,
     "typescript-lsp@claude-plugins-official": true,
-    "context7@claude-plugins-official": true
+    "context7@claude-plugins-official": true,
+    "code-review@claude-plugins-official": true,
+    "code-simplifier@claude-plugins-official": true,
+    "datawrapper-mcp@datawrapper-mcp": true
+  },
+  "extraKnownMarketplaces": {
+    "claude-plugins-official": {
+      "source": {
+        "source": "github",
+        "repo": "anthropics/claude-plugins-official"
+      }
+    },
+    "datawrapper-mcp": {
+      "source": {
+        "source": "git",
+        "url": "https://github.com/palewire/datawrapper-mcp.git"
+      }
+    }
   },
   "effortLevel": "medium",
   "skipWorkflowUsageWarning": true,
