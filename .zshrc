@@ -146,19 +146,31 @@ update-completions() {
 # alias zshconfig="mate ~/.zshrc"
 # alias ohmyzsh="mate ~/.oh-my-zsh"
 
-# nvm: lazy-loaded (sourcing nvm.sh costs ~0.5-1s per shell).
-# The newest installed node is put on PATH directly so node/npm/npx work
-# immediately; `nvm` itself loads on first use.
-export NVM_DIR="$HOME/.nvm"
-_nvm_node_bin=($NVM_DIR/versions/node/v*(Nn[-1]/N))
-[[ -n $_nvm_node_bin ]] && path=("$_nvm_node_bin/bin" $path)
-unset _nvm_node_bin
-nvm() {
-  unfunction nvm
-  [[ -s "$NVM_DIR/nvm.sh" ]] && source "$NVM_DIR/nvm.sh"
-  [[ -s "$NVM_DIR/bash_completion" ]] && source "$NVM_DIR/bash_completion"
-  nvm "$@"
-}
+# Node versions. Use fnm if it is installed (it switches to the version a
+# project pins in .nvmrc or .node-version when you enter its folder). Otherwise
+# fall back to nvm, lazy-loaded because sourcing nvm.sh costs ~0.5-1s per shell.
+# Brew's PATH is added further down, so find fnm directly if it isn't there yet.
+if [[ -x $BREW_BIN_DIR/fnm ]]; then
+  eval "$($BREW_BIN_DIR/fnm env --use-on-cd --version-file-strategy=recursive --corepack-enabled --shell zsh)"
+else
+  # The newest installed node is put on PATH directly so node/npm/npx work
+  # immediately; `nvm` itself loads on first use.
+  export NVM_DIR="$HOME/.nvm"
+  _nvm_node_bin=($NVM_DIR/versions/node/v*(Nn[-1]/N))
+  [[ -n $_nvm_node_bin ]] && path=("$_nvm_node_bin/bin" $path)
+  unset _nvm_node_bin
+  nvm() {
+    unfunction nvm
+    [[ -s "$NVM_DIR/nvm.sh" ]] && source "$NVM_DIR/nvm.sh"
+    [[ -s "$NVM_DIR/bash_completion" ]] && source "$NVM_DIR/bash_completion"
+    nvm "$@"
+  }
+fi
+
+# rbenv, if installed. A fixed path instead of `eval "$(rbenv init -)"`, which
+# costs about 90 ms per terminal. If a new gem command is "not found", run
+# `rbenv rehash` once.
+[[ -d "$HOME/.rbenv/shims" ]] && export PATH="$HOME/.rbenv/shims:$PATH"
 
 # Cargo (Rust) tools, if installed.
 [[ -r "$HOME/.cargo/env" ]] && . "$HOME/.cargo/env"
