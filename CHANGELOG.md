@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-04
+
 ### Added
 
 - `.aws/config` with the AWS region, retry and upload settings. Access keys stay out of the repo ([#16]).
@@ -60,7 +62,8 @@ First numbered release.
 - Keep all private values in one untracked file, `~/.zshrc.local`, and manage
   them with `secrets.sh` ([#6]).
 
-[Unreleased]: https://github.com/palewire/dotfiles/compare/1.1.1...HEAD
+[Unreleased]: https://github.com/palewire/dotfiles/compare/1.2.0...HEAD
+[1.2.0]: https://github.com/palewire/dotfiles/compare/1.1.1...1.2.0
 [1.1.1]: https://github.com/palewire/dotfiles/compare/1.1.0...1.1.1
 [1.1.0]: https://github.com/palewire/dotfiles/compare/1.0.0...1.1.0
 [1.0.0]: https://github.com/palewire/dotfiles/releases/tag/1.0.0
