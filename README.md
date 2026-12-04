@@ -27,6 +27,51 @@ When it finishes it lists the few things left to do by hand: make zsh your login
 
 Codex, Copilot and generic agents read short files that point back to `.claude/CLAUDE.md`, so global instructions are written once. Skills in `.claude/skills/` are linked into `~/.agents/skills` and `~/.codex/skills` too, one folder at a time so Codex keeps its own. After linking, the installer checks that every pointer still resolves.
 
+## Work settings (not in the repo)
+
+The repo holds a personal setup. Work-only settings live in two untracked files in your home folder. Both are loaded if they exist, and a machine without them still works.
+
+**`~/.gitconfig.local`** overrides the git identity and signing. For a Reuters Mac it looks like this (use your own values):
+
+```ini
+[user]
+	name = YOUR NAME
+	email = YOU@thomsonreuters.com
+	signingkey = YOUR_CERTIFICATE_ID
+[gpg]
+	format = x509
+[gpg "x509"]
+	program = smimesign
+[http]
+	sslCAInfo = /path/to/your/company-ca-bundle.pem
+```
+
+`smimesign` is installed by `Brewfile.mac`.
+
+**`~/.zshrc.local`** holds the company AI gateway for Claude Code and its token (see "Private values" below). Add a `claude()` function that refuses to start without the token and passes the gateway address to the real program:
+
+```zsh
+export TR_AI_GATEWAY_KEY=...   # the token
+claude() {
+  if [[ -z "${TR_AI_GATEWAY_KEY:-}" ]]; then
+    print -u2 -- "TR_AI_GATEWAY_KEY is not set; refusing to start Claude Code."
+    return 1
+  fi
+  ANTHROPIC_BASE_URL="https://your-gateway.example.com" \
+  ANTHROPIC_AUTH_TOKEN="$TR_AI_GATEWAY_KEY" \
+    command "$HOME/.local/bin/claude" "$@"
+}
+```
+
+### Moving to a new Mac
+
+1. Run `make bootstrap`, which installs the tools in `Brewfile` and the apps in `Brewfile.mac`.
+2. Create the two files above by hand. Move the token from your password manager. Never copy it into the repo.
+3. The company certificate lines (`REQUESTS_CA_BUNDLE`, `NODE_EXTRA_CA_CERTS` and similar) are added to `~/.zprofile` by the company's certificate tool. Run that tool again on the new Mac instead of copying the file.
+4. Copy by hand, outside this repo: `~/.ssh`, `~/.gnupg`, `~/.aws`, and any `.env` files in your projects.
+5. Install nvm if you use it: see https://github.com/nvm-sh/nvm, then `nvm install --lts`. Also install Claude Code, then run `make install`.
+6. Sign in to GitHub with `gh auth login`.
+
 ## Private values (not in the repo)
 
 This repo is public. Secrets stay out of it. They all live in one file, `~/.zshrc.local`, which `.zshrc` loads if it exists:

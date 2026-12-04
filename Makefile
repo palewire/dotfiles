@@ -9,6 +9,7 @@ bootstrap: ## Set up a brand-new Mac or Ubuntu machine from scratch
 update: ## Pull the latest repo, update the tools, relink, and show which secrets are due
 	git pull --ff-only
 	brew bundle --file=Brewfile
+	[ "$$(uname -s)" != Darwin ] || brew bundle --file=Brewfile.mac
 	./install.sh
 	./secrets.sh list
 
@@ -23,6 +24,7 @@ pull-settings: ## Copy ~/.claude/settings.json back into the repo, minus the pri
 
 brew: ## Install the command-line tools in the Brewfile
 	brew bundle --file=Brewfile
+	[ "$$(uname -s)" != Darwin ] || brew bundle --file=Brewfile.mac
 
 lint: ## Scan for secrets, check shell scripts and check .zshrc syntax
 	uvx pre-commit run --all-files

@@ -6,7 +6,7 @@
 #   ./bootstrap.sh            do everything
 #   ./bootstrap.sh --dry-run  say what would happen, change nothing
 #
-# Steps: basic packages, Homebrew, oh-my-zsh and its two plugins, the tools in
+# Steps: basic packages, Homebrew, oh-my-zsh, the tools in
 # the Brewfile, then ./install.sh to link the dotfiles.
 set -euo pipefail
 
@@ -52,25 +52,23 @@ else
 fi
 [[ -n $brew_bin ]] && eval "$("$brew_bin" shellenv)"
 
-step "oh-my-zsh and plugins"
+step "oh-my-zsh"
 if [[ -d $HOME/.oh-my-zsh ]]; then echo "oh-my-zsh already installed."
 else run env RUNZSH=no CHSH=no KEEP_ZSHRC=yes sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended --keep-zshrc; fi
-custom="${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}"
-for plugin in zsh-autosuggestions zsh-syntax-highlighting; do
-  if [[ -d $custom/plugins/$plugin ]]; then echo "$plugin already installed."
-  else run git clone --depth 1 "https://github.com/zsh-users/$plugin" "$custom/plugins/$plugin"; fi
-done
 
 step "Tools from the Brewfile"
-if [[ -n $brew_bin ]]; then run brew bundle --file="$repo/Brewfile"
+if [[ -n $brew_bin ]]; then
+  run brew bundle --file="$repo/Brewfile"
+  if [[ $os == mac ]]; then run brew bundle --file="$repo/Brewfile.mac"; fi
 else echo "Homebrew not available (dry run), skipping."; fi
 
-step "Link the dotfiles"
+step "Link the dotfiles and install the zsh plugins"
 if $dry_run; then "$repo/install.sh" --dry-run | sed 's/^/  /'; else "$repo/install.sh"; fi
 
 step "Still to do by hand"
 echo "  1. Make zsh your login shell:      chsh -s \$(which zsh)"
-echo "  2. Create ~/.zshrc.local with your private values (see README), then: make install"
+echo "  2. Create ~/.zshrc.local and ~/.gitconfig.local with your private and work values (see README), then: make install"
+echo "  2b. Install nvm if you use it (README), then: nvm install --lts"
 echo "  3. Sign in to GitHub:              gh auth login"
 echo "  4. Import your GPG key so signed commits work"
 echo "  5. Turn on the commit checks:      cd $repo && uvx pre-commit install"

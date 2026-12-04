@@ -8,10 +8,13 @@
         st = status
         pl = pull
         ps  = push origin
+        po = pull origin
+        p  = push
         a  = add
 [core]
         editor = vim
         excludesfile = ~/.gitignore
+        pager = delta
 [commit]
         gpgsign = true
 [gpg]
@@ -35,3 +38,15 @@
         helper = !gh auth git-credential
 [protocol]
         version = 2
+[interactive]
+        diffFilter = delta --color-only
+[delta]
+        navigate = true
+        side-by-side = true
+[merge]
+        conflictstyle = zdiff3
+
+# Work settings (work email, commit signing, company certificates) live in
+# ~/.gitconfig.local, which is not tracked. See the README.
+[include]
+        path = ~/.gitconfig.local
