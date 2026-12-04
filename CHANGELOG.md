@@ -6,24 +6,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-04
+
 ### Added
 
 - `./install.sh` (and so `make update`) installs the two oh-my-zsh plugins, `zsh-autosuggestions` and `zsh-syntax-highlighting`, if they are missing.
 - `Brewfile.mac` with Mac apps, plus more everyday tools in `Brewfile` (zoxide, atuin, git-delta, awscli and others).
 - `~/.gitconfig.local` is loaded if present, for work email and signing. README explains the work settings and moving to a new Mac.
-- `.zshrc` uses zoxide, atuin and eza aliases when installed,.
+- `.zshrc` uses zoxide, atuin and eza aliases when installed.
 
 ### Changed
 
 - `.zshrc` now matches the work Mac: lazy-loaded nvm (replacing fnm and rbenv), saved tab completions, and the company gateway moved to `~/.zshrc.local`.
 - Claude instructions follow the Ghostty setup, with no Byobu or tmux.
-- Byobu is no longer installed by the Brewfile.
-
-### Fixed
-
-### Removed
-
-### Security
+- Byobu, `fnm` and `rbenv` are no longer installed by the Brewfile ([#12]).
 
 ## [1.0.0] - 2026-12-02
 
@@ -48,9 +44,11 @@ First numbered release.
 - Keep all private values in one untracked file, `~/.zshrc.local`, and manage
   them with `secrets.sh` ([#6]).
 
-[Unreleased]: https://github.com/palewire/dotfiles/compare/1.0.0...HEAD
+[Unreleased]: https://github.com/palewire/dotfiles/compare/1.1.0...HEAD
+[1.1.0]: https://github.com/palewire/dotfiles/compare/1.0.0...1.1.0
 [1.0.0]: https://github.com/palewire/dotfiles/releases/tag/1.0.0
 [#2]: https://github.com/palewire/dotfiles/pull/2
 [#4]: https://github.com/palewire/dotfiles/pull/4
 [#6]: https://github.com/palewire/dotfiles/pull/6
 [#8]: https://github.com/palewire/dotfiles/pull/8
+[#12]: https://github.com/palewire/dotfiles/pull/12
