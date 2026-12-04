@@ -1,0 +1,29 @@
+# Mac apps and Mac-only tools. Installed by `make bootstrap` and `make brew` on a Mac only.
+# Heavy one-off tools (gdal, ffmpeg, postgresql, ollama and so on) are left out on purpose.
+# Install those by hand when a project needs them.
+
+# Needed for work commit signing (see "Work settings" in the README)
+brew "smimesign"
+
+cask "1password-cli"
+cask "ghostty"
+cask "docker-desktop"
+cask "visual-studio-code"
+cask "obsidian"
+cask "gcloud-cli"
+cask "font-ibm-plex-mono"
+cask "caffeine"
+cask "notunes"
+cask "vlc"
+cask "qgis"
+cask "inkscape"
+cask "gimp"
+cask "audacity"
+cask "kdenlive"
+cask "libreoffice"
+cask "jupyterlab-app"
+cask "wkhtmltopdf"
+cask "android-platform-tools"
+cask "balenaetcher"
+cask "rustdesk"
+cask "swiftdefaultappsprefpane"

@@ -20,12 +20,18 @@ brew "gitleaks"
 
 # Everyday tools the shell setup expects
 brew "gh"
-brew "fnm"
 brew "fzf"
 brew "uv"
 brew "pnpm"
-brew "rbenv"
 brew "gnupg"
 
-# On Ubuntu, byobu comes from apt (see README)
-brew "byobu" if OS.mac?
+# Shell extras that .zshrc loads when they are installed (the two zsh plugins come from oh-my-zsh, see bootstrap.sh)
+brew "zoxide"
+brew "atuin"
+brew "git-delta"
+
+# Other everyday tools
+brew "awscli"
+brew "htop"
+brew "tree"
+brew "wget"
