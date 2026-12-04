@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- `~/.gitconfig` is now a small private file that loads the repo's `.gitconfig`, not a link to it. Tools that run `git config --global` can no longer write private settings into the public repo. `./install.sh` makes the switch by itself ([#18]).
+
 ## [1.2.0] - 2026-12-04
 
 ### Added
@@ -74,3 +78,4 @@ First numbered release.
 [#12]: https://github.com/palewire/dotfiles/pull/12
 [#14]: https://github.com/palewire/dotfiles/pull/14
 [#16]: https://github.com/palewire/dotfiles/pull/16
+[#18]: https://github.com/palewire/dotfiles/pull/18
