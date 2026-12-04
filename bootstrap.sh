@@ -68,7 +68,7 @@ if $dry_run; then "$repo/install.sh" --dry-run | sed 's/^/  /'; else "$repo/inst
 step "Still to do by hand"
 echo "  1. Make zsh your login shell:      chsh -s \$(which zsh)"
 echo "  2. Create ~/.zshrc.local and ~/.gitconfig.local with your private and work values (see README), then: make install"
-echo "  2b. Install nvm if you use it (README), then: nvm install --lts"
+echo "  2b. Install Node with fnm: fnm install --lts && fnm default lts-latest"
 echo "  3. Sign in to GitHub:              gh auth login"
 echo "  4. Import your GPG key so signed commits work"
 echo "  5. Turn on the commit checks:      cd $repo && uvx pre-commit install"

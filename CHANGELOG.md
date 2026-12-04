@@ -8,7 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
-- `.zshrc` uses fnm and rbenv again when they are installed, and falls back to nvm only when fnm is missing. A Linux machine that relies on fnm no longer loses node.
+- fnm is the standard Node version manager again, on every machine. It is back in the `Brewfile`, `.zshrc` loads it, and nvm is gone. rbenv shims are still added when `~/.rbenv` exists.
 - `./install.sh` no longer links `CHANGELOG.md` and `RELEASING.md` into the home folder.
 
 ## [1.3.0] - 2026-12-04
