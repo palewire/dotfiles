@@ -6,7 +6,7 @@
 #   ./bootstrap.sh            do everything
 #   ./bootstrap.sh --dry-run  say what would happen, change nothing
 #
-# Steps: basic packages, Homebrew, oh-my-zsh and its two plugins, the tools in
+# Steps: basic packages, Homebrew, oh-my-zsh, the tools in
 # the Brewfile, then ./install.sh to link the dotfiles.
 set -euo pipefail
 
@@ -52,14 +52,9 @@ else
 fi
 [[ -n $brew_bin ]] && eval "$("$brew_bin" shellenv)"
 
-step "oh-my-zsh and plugins"
+step "oh-my-zsh"
 if [[ -d $HOME/.oh-my-zsh ]]; then echo "oh-my-zsh already installed."
 else run env RUNZSH=no CHSH=no KEEP_ZSHRC=yes sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended --keep-zshrc; fi
-custom="${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}"
-for plugin in zsh-autosuggestions zsh-syntax-highlighting; do
-  if [[ -d $custom/plugins/$plugin ]]; then echo "$plugin already installed."
-  else run git clone --depth 1 "https://github.com/zsh-users/$plugin" "$custom/plugins/$plugin"; fi
-done
 
 step "Tools from the Brewfile"
 if [[ -n $brew_bin ]]; then
@@ -67,7 +62,7 @@ if [[ -n $brew_bin ]]; then
   if [[ $os == mac ]]; then run brew bundle --file="$repo/Brewfile.mac"; fi
 else echo "Homebrew not available (dry run), skipping."; fi
 
-step "Link the dotfiles"
+step "Link the dotfiles and install the zsh plugins"
 if $dry_run; then "$repo/install.sh" --dry-run | sed 's/^/  /'; else "$repo/install.sh"; fi
 
 step "Still to do by hand"

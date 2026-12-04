@@ -113,6 +113,24 @@ done < <(git ls-files)
 
 build_settings
 
+# oh-my-zsh plugins that .zshrc lists but oh-my-zsh does not ship. A plain git
+# clone works the same on a Mac and on Ubuntu, and a plugin already there is left alone.
+install_zsh_plugins() {
+  local custom="${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}" plugin
+  if [[ ! -d "$HOME/.oh-my-zsh" ]]; then
+    echo "note: oh-my-zsh is not installed, so the zsh plugins were skipped. Run ./bootstrap.sh first."
+    return
+  fi
+  for plugin in zsh-autosuggestions zsh-syntax-highlighting; do
+    if [[ -d "$custom/plugins/$plugin" ]]; then echo "already there:  $plugin"
+    else
+      run git clone --depth 1 "https://github.com/zsh-users/$plugin" "$custom/plugins/$plugin"
+      if $dry_run; then echo "would install: $plugin"; else echo "installed:      $plugin"; fi
+    fi
+  done
+}
+install_zsh_plugins
+
 # Share each skill with the other agents, one folder at a time so Codex keeps its own skills.
 for skill in "$repo"/.claude/skills/*/; do
   name="$(basename "$skill")"

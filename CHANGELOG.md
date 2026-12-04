@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- `./install.sh` (and so `make update`) installs the two oh-my-zsh plugins, `zsh-autosuggestions` and `zsh-syntax-highlighting`, if they are missing.
 - `Brewfile.mac` with Mac apps, plus more everyday tools in `Brewfile` (zoxide, atuin, git-delta, awscli and others).
 - `~/.gitconfig.local` is loaded if present, for work email and signing. README explains the work settings and moving to a new Mac.
 - `.zshrc` uses zoxide, atuin and eza aliases when installed,.
