@@ -30,6 +30,10 @@ brew "zoxide"
 brew "atuin"
 brew "git-delta"
 
+# Language servers that the Claude Code pyright-lsp and typescript-lsp plugins call
+brew "pyright"
+brew "typescript-language-server"
+
 # Other everyday tools
 brew "awscli"
 brew "htop"

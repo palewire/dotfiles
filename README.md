@@ -63,6 +63,10 @@ claude() {
 }
 ```
 
+### Claude Code plugins
+
+`.claude/settings.json` lists the plugins to turn on and the two places they come from (Anthropic's official marketplace and `palewire/datawrapper-mcp`). Claude Code installs them the first time it starts. The language server programs the Python and TypeScript plugins use (`pyright` and `typescript-language-server`) come from the `Brewfile`. The company code-scanning server, `tr-code-scan-mcp`, is not in this repo. Set it up by hand from the company's instructions on each work Mac.
+
 ### Moving to a new Mac
 
 1. Run `make bootstrap`, which installs the tools in `Brewfile` and the apps in `Brewfile.mac`.

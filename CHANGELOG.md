@@ -6,6 +6,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-04
+
+### Added
+
+- `pyright` and `typescript-language-server` in the `Brewfile`, for the Claude Code language plugins.
+- README section on Claude Code plugins and the company code-scanning server, which is set up by hand ([#14]).
+
+### Fixed
+
+- The Claude settings now also turn on the `code-review`, `code-simplifier` and `datawrapper-mcp` plugins, and name both plugin marketplaces. Without them a fresh install left these off ([#14]).
+
 ## [1.1.0] - 2026-12-04
 
 ### Added
@@ -44,7 +55,8 @@ First numbered release.
 - Keep all private values in one untracked file, `~/.zshrc.local`, and manage
   them with `secrets.sh` ([#6]).
 
-[Unreleased]: https://github.com/palewire/dotfiles/compare/1.1.0...HEAD
+[Unreleased]: https://github.com/palewire/dotfiles/compare/1.1.1...HEAD
+[1.1.1]: https://github.com/palewire/dotfiles/compare/1.1.0...1.1.1
 [1.1.0]: https://github.com/palewire/dotfiles/compare/1.0.0...1.1.0
 [1.0.0]: https://github.com/palewire/dotfiles/releases/tag/1.0.0
 [#2]: https://github.com/palewire/dotfiles/pull/2
@@ -52,3 +64,4 @@ First numbered release.
 [#6]: https://github.com/palewire/dotfiles/pull/6
 [#8]: https://github.com/palewire/dotfiles/pull/8
 [#12]: https://github.com/palewire/dotfiles/pull/12
+[#14]: https://github.com/palewire/dotfiles/pull/14
