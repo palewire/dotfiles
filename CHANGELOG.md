@@ -6,6 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- `.aws/config` with the AWS region, retry and upload settings. Access keys stay out of the repo ([#16]).
+- The 1Password app in `Brewfile.mac`, and a README section on signing in to AWS and 1Password on a new Mac ([#16]).
+
 ## [1.1.1] - 2026-12-04
 
 ### Added
@@ -65,3 +70,4 @@ First numbered release.
 [#8]: https://github.com/palewire/dotfiles/pull/8
 [#12]: https://github.com/palewire/dotfiles/pull/12
 [#14]: https://github.com/palewire/dotfiles/pull/14
+[#16]: https://github.com/palewire/dotfiles/pull/16
