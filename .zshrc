@@ -146,19 +146,22 @@ update-completions() {
 # alias zshconfig="mate ~/.zshrc"
 # alias ohmyzsh="mate ~/.oh-my-zsh"
 
-# nvm: lazy-loaded (sourcing nvm.sh costs ~0.5-1s per shell).
-# The newest installed node is put on PATH directly so node/npm/npx work
-# immediately; `nvm` itself loads on first use.
-export NVM_DIR="$HOME/.nvm"
-_nvm_node_bin=($NVM_DIR/versions/node/v*(Nn[-1]/N))
-[[ -n $_nvm_node_bin ]] && path=("$_nvm_node_bin/bin" $path)
-unset _nvm_node_bin
-nvm() {
-  unfunction nvm
-  [[ -s "$NVM_DIR/nvm.sh" ]] && source "$NVM_DIR/nvm.sh"
-  [[ -s "$NVM_DIR/bash_completion" ]] && source "$NVM_DIR/bash_completion"
-  nvm "$@"
-}
+# fnm (Node versions): switches to the version a project pins in .nvmrc,
+# .node-version or .tool-versions whenever you enter its folder (or a subfolder),
+# and falls back to the default (`fnm default <version>`) everywhere else.
+# Brew's PATH is added further down, so find fnm directly if it isn't there yet.
+if [[ -x $BREW_BIN_DIR/fnm ]]; then
+  eval "$($BREW_BIN_DIR/fnm env --use-on-cd --version-file-strategy=recursive --corepack-enabled --shell zsh)"
+fi
+
+# mise manages Ruby only (Node stays with fnm above). Ruby versions come from a
+# project's .ruby-version or Gemfile once enabled with:
+#   mise settings add idiomatic_version_file_enable_tools ruby
+# and the default for everywhere else is set with: mise use --global ruby@4.0
+# Brew's PATH is added further down, so find mise directly if it isn't there yet.
+if [[ -x $BREW_BIN_DIR/mise ]]; then
+  eval "$($BREW_BIN_DIR/mise activate zsh)"
+fi
 
 # Cargo (Rust) tools, if installed.
 [[ -r "$HOME/.cargo/env" ]] && . "$HOME/.cargo/env"

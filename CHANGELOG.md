@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `.aws/config` sets a default region of us-west-2, so plain `aws` commands work without a profile.
+- fnm is the standard Node version manager again, on every machine. It is back in the `Brewfile`, `.zshrc` loads it, and nvm is gone. Ruby now comes from mise (Node stays with fnm), replacing rbenv. `mise` is in the `Brewfile` and `.zshrc` activates it.
+- `./install.sh` no longer links `CHANGELOG.md` and `RELEASING.md` into the home folder.
+
 ## [1.3.0] - 2026-12-04
 
 ### Changed
