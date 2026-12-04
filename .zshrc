@@ -70,7 +70,7 @@ ZSH_THEME="ys"
 # Custom plugins may be added to $ZSH_CUSTOM/plugins/
 # Example format: plugins=(rails git textmate ruby lighthouse)
 # Add wisely, as too many plugins slow down shell startup.
-plugins=(git uv gh)
+plugins=(git uv gh zsh-autosuggestions zsh-syntax-highlighting)
 
 # Check for oh-my-zsh updates by reminder only (no blocking prompt on startup).
 zstyle ':omz:update' mode reminder
@@ -248,14 +248,5 @@ if [[ -z "$CLAUDECODE" ]]; then
 fi
 
 # Work settings (the company AI gateway, tokens) live in ~/.zshrc.local, which
-# is not tracked. See the README. Loaded before the two plugins below.
+# is not tracked. See the README.
 [[ -f ~/.zshrc.local ]] && source ~/.zshrc.local
-
-# Keep these two last. Syntax highlighting must load after everything else.
-if [[ -z "$CLAUDECODE" && -n $BREW_BIN_DIR ]]; then
-  for _plugin in zsh-autosuggestions zsh-syntax-highlighting; do
-    _file="${BREW_BIN_DIR:h}/share/$_plugin/$_plugin.zsh"
-    [[ -r $_file ]] && source "$_file"
-  done
-  unset _plugin _file
-fi

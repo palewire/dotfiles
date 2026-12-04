@@ -10,7 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - `Brewfile.mac` with Mac apps, plus more everyday tools in `Brewfile` (zoxide, atuin, git-delta, awscli and others).
 - `~/.gitconfig.local` is loaded if present, for work email and signing. README explains the work settings and moving to a new Mac.
-- `.zshrc` uses zoxide, atuin and eza aliases when installed, and loads the zsh plugins from Homebrew.
+- `.zshrc` uses zoxide, atuin and eza aliases when installed,.
 
 ### Changed
 

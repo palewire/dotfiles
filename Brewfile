@@ -25,12 +25,10 @@ brew "uv"
 brew "pnpm"
 brew "gnupg"
 
-# Shell extras that .zshrc loads when they are installed
+# Shell extras that .zshrc loads when they are installed (the two zsh plugins come from oh-my-zsh, see bootstrap.sh)
 brew "zoxide"
 brew "atuin"
 brew "git-delta"
-brew "zsh-autosuggestions"
-brew "zsh-syntax-highlighting"
 
 # Other everyday tools
 brew "awscli"
