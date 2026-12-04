@@ -154,10 +154,14 @@ if [[ -x $BREW_BIN_DIR/fnm ]]; then
   eval "$($BREW_BIN_DIR/fnm env --use-on-cd --version-file-strategy=recursive --corepack-enabled --shell zsh)"
 fi
 
-# rbenv, if installed. A fixed path instead of `eval "$(rbenv init -)"`, which
-# costs about 90 ms per terminal. If a new gem command is "not found", run
-# `rbenv rehash` once.
-[[ -d "$HOME/.rbenv/shims" ]] && export PATH="$HOME/.rbenv/shims:$PATH"
+# mise manages Ruby only (Node stays with fnm above). Ruby versions come from a
+# project's .ruby-version or Gemfile once enabled with:
+#   mise settings add idiomatic_version_file_enable_tools ruby
+# and the default for everywhere else is set with: mise use --global ruby@4.0
+# Brew's PATH is added further down, so find mise directly if it isn't there yet.
+if [[ -x $BREW_BIN_DIR/mise ]]; then
+  eval "$($BREW_BIN_DIR/mise activate zsh)"
+fi
 
 # Cargo (Rust) tools, if installed.
 [[ -r "$HOME/.cargo/env" ]] && . "$HOME/.cargo/env"

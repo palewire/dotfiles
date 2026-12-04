@@ -21,6 +21,7 @@ brew "gitleaks"
 # Everyday tools the shell setup expects
 brew "gh"
 brew "fnm"
+brew "mise"
 brew "fzf"
 brew "uv"
 brew "pnpm"
