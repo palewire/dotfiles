@@ -8,7 +8,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- `Brewfile.mac` with Mac apps, plus more everyday tools in `Brewfile` (zoxide, atuin, git-delta, awscli and others).
+- `~/.gitconfig.local` is loaded if present, for work email and signing. README explains the work settings and moving to a new Mac.
+- `.zshrc` uses zoxide, atuin and eza aliases when installed, and loads the zsh plugins from Homebrew.
+
 ### Changed
+
+- `.zshrc` now matches the work Mac: `ys` theme, lazy-loaded nvm (replacing fnm and rbenv), saved tab completions, and the company gateway moved to `~/.zshrc.local`.
+- Claude instructions and the status line follow the Ghostty setup, with no Byobu or tmux.
+- Byobu is no longer installed by the Brewfile.
 
 ### Fixed
 

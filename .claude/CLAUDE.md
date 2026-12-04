@@ -8,6 +8,8 @@ Read the AGENTS.md file in the project directory you're working on for instructi
 
 ## Overall Coding Preferences
 
+Run pre-commit hooks after making changes, when the hooks are set up, so the code is formatted correctly and follows the project's standards.
+
 Keep it simple. Move quickly. I prefer to move quickly where we can. Delegate to subagents and fleets running faster models where you can. Ask my approval before launching a new task using a goal-based multi-role development process.
 
 Prioritize readability. Use plain language. Whenever possible, avoid technical jargon. It's okay to be verbose in the service of clarity. In general, I don't like jargon and you should avoid it. In particular, I'd prefer you to use more plain language for the following terms: invariant, contract, footgun, idempotent, fused, atomic, comparator, disjoint, oracle, big-endian, bounded, residual, materialize, materialization.
@@ -27,7 +29,9 @@ I don't want to run git worktree commands myself. When work needs a separate che
 
 - Before editing, run `git worktree list` and check whether another session is working on the same branch. If one is, ask me before continuing.
 - For each separate task, make a new branch off an up-to-date `main`, create a worktree for it, and run the repository's setup (for example `make bootstrap`) before starting.
-- Do the work in a background subagent in that worktree, on a faster model. Start a full separate session in its own Byobu window only if I ask for one.
+- Do the work in a background subagent in that worktree, on a faster model. Start a full separate session in its own Ghostty tab or split only if I ask for one.
+
+My terminal is Ghostty. Don't set up or suggest tmux, Byobu or similar tools, because they interfere with Claude Code's fullscreen display. Use Ghostty's own tabs and splits instead, and use `claude --continue` or `claude --resume` to pick up earlier sessions.
 - Limit how many worktrees you have at once so we don't run out system resources.
 - Run anything that publishes or writes to shared cloud storage or dispatches shared workflows one at a time, never in parallel.
 - Report each worktree you create or remove, in plain language.
