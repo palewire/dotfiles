@@ -31,6 +31,8 @@ Codex, Copilot and generic agents read short files that point back to `.claude/C
 
 The repo holds a personal setup. Work-only settings live in two untracked files in your home folder. Both are loaded if they exist, and a machine without them still works.
 
+`~/.gitconfig` is not a link into this repo. The installer makes it a small private file that loads the repo's `.gitconfig`. That way anything that runs `git config --global` writes to your private file, and your work email can't end up in this public repo by accident.
+
 **`~/.gitconfig.local`** overrides the git identity and signing. For a Reuters Mac it looks like this (use your own values):
 
 ```ini
