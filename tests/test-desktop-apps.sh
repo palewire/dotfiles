@@ -9,7 +9,8 @@ mkdir -p "$scratch/bin" "$scratch/home" "$scratch/fixture" "$scratch/system"
 cp "$repo/desktop-apps.sh" "$scratch/fixture/desktop-apps.sh"
 cat > "$scratch/fixture/check-worktree.sh" <<'EOF'
 #!/bin/sh
-exit 0
+printf 'guard %s\n' "${TEST_OS:-Linux}" >> "$TEST_GUARD_CALLS"
+[ "${TEST_FAIL_WORKTREE_GUARD:-0}" = 0 ]
 EOF
 chmod +x "$scratch/fixture/check-worktree.sh"
 cat > "$scratch/ubuntu-release" <<'EOF'
@@ -19,7 +20,8 @@ VERSION_CODENAME=noble
 EOF
 cat > "$scratch/bin/uname" <<'EOF'
 #!/bin/sh
-printf 'Linux\n'
+[ -z "${TEST_MAKE_CALLS:-}" ] || printf 'uname\n' >> "$TEST_MAKE_CALLS"
+printf '%s\n' "${TEST_OS:-Linux}"
 EOF
 cat > "$scratch/bin/dpkg" <<'EOF'
 #!/bin/sh
@@ -166,6 +168,7 @@ chmod +x "$scratch/bin/"*
 export HOME="$scratch/home"
 export PATH="$scratch/bin:/usr/bin:/bin"
 export TEST_CALLS="$scratch/calls"
+export TEST_GUARD_CALLS="$scratch/guard-calls"
 export TEST_SYSTEM_ROOT="$scratch/system"
 export TEST_FIXTURE_ROOT="$scratch/fixture"
 export DESKTOP_APPS_SYSTEM_ROOT="$scratch/system"
@@ -181,13 +184,30 @@ for command in sudo apt apt-get snap brew curl gpg install dpkg dpkg-query uname
   case "$resolved" in "$scratch/bin/"*) ;; *) fail "$command is not isolated by a test stub" ;; esac
 done
 
+# A failed worktree guard must stop the installer on either platform.
+for os in Linux Darwin; do
+  : > "$TEST_GUARD_CALLS"
+  : > "$TEST_CALLS"
+  if TEST_OS="$os" TEST_FAIL_WORKTREE_GUARD=1 \
+    "$scratch/fixture/desktop-apps.sh" install > "$scratch/out" 2>&1; then
+    fail "desktop app install continued after the worktree guard failed on $os"
+  fi
+  assert_contains "$scratch/out" "worktree guard failed"
+  printf 'guard %s\n' "$os" > "$scratch/expected-guard"
+  diff -u "$scratch/expected-guard" "$TEST_GUARD_CALLS" ||
+    fail "worktree guard was not called on $os"
+  [[ ! -s "$TEST_CALLS" ]] || fail "installer ran after the $os worktree guard failed"
+done
+
 # Dry runs identify architecture-specific packages and never reach wrappers.
-"$scratch/fixture/desktop-apps.sh" install --dry-run > "$scratch/out" 2>&1 ||
+: > "$TEST_GUARD_CALLS"
+TEST_FAIL_WORKTREE_GUARD=1 "$scratch/fixture/desktop-apps.sh" install --dry-run > "$scratch/out" 2>&1 ||
   fail "amd64 dry run failed"
 assert_contains "$scratch/out" "GitHub-Copilot-linux-x64.deb"
 assert_contains "$scratch/out" "Obsidian x64 AppImage"
 assert_contains "$scratch/out" "snap install slack"
-[[ ! -e "$TEST_CALLS" ]] || fail "dry run called package or network tools"
+[[ ! -s "$TEST_GUARD_CALLS" ]] || fail "dry run called the worktree guard"
+[[ ! -s "$TEST_CALLS" ]] || fail "dry run called package or network tools"
 
 export TEST_ARCH=arm64
 "$scratch/fixture/desktop-apps.sh" install --dry-run > "$scratch/out" 2>&1 ||
@@ -196,7 +216,9 @@ assert_contains "$scratch/out" "GitHub-Copilot-linux-arm64.deb"
 assert_contains "$scratch/out" "Obsidian arm64 AppImage"
 assert_contains "$scratch/out" "Claude Desktop"
 assert_contains "$scratch/out" "Signal's documented Ubuntu apt repository supports amd64 only"
-assert_absent "$scratch/out" "snap install"
+assert_contains "$scratch/out" "snap install firefox"
+assert_absent "$scratch/out" "snap install slack"
+assert_absent "$scratch/out" "snap install telegram-desktop"
 
 # Headless setup explicitly leaves desktop apps alone and performs no installs.
 unset DISPLAY WAYLAND_DISPLAY
@@ -208,9 +230,22 @@ assert_contains "$scratch/out" "Tailscale"
 [[ ! -s "$TEST_CALLS" ]] || fail "headless setup attempted app changes"
 export DISPLAY=:99 WAYLAND_DISPLAY=
 
+# Firefox's official Snap is selected on arm64, without selecting Slack or
+# Telegram's amd64-only packages.
+arm_home="$scratch/arm-home"
+mkdir -p "$arm_home"
+export HOME="$arm_home" TEST_ARCH=arm64 TEST_SNAP_INSTALLED=
+: > "$TEST_CALLS"
+"$scratch/fixture/desktop-apps.sh" install > "$scratch/out" 2>&1 ||
+  { cat "$scratch/out" >&2; fail "arm64 fixture app installation failed"; }
+assert_contains "$TEST_CALLS" "sudo snap install firefox"
+assert_absent "$TEST_CALLS" "sudo snap install slack"
+assert_absent "$TEST_CALLS" "sudo snap install telegram-desktop"
+assert_absent "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends signal-desktop"
+
 # Install with fake package tools. Verify all selected package sources and
 # that the desktop setup never activates a Tailscale connection.
-export TEST_ARCH=amd64
+export HOME="$scratch/home" TEST_ARCH=amd64
 : > "$TEST_CALLS"
 "$scratch/fixture/desktop-apps.sh" install > "$scratch/out" 2>&1 ||
   { cat "$scratch/out" >&2; fail "fixture app installation failed"; }
@@ -342,6 +377,37 @@ for app in slack telegram-desktop firefox; do
 done
 assert_contains "$TEST_CALLS" "sudo apt-get update"
 assert_contains "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends $scratch/fixture/.desktop-apps-work"
+
+# The Make target must stop at the guard on both platform paths. These fixture
+# commands record calls only; no package manager or app installer can run.
+target_dir="$scratch/desktop-target"
+mkdir -p "$target_dir"
+cp "$repo/Makefile" "$target_dir/Makefile"
+cat > "$target_dir/check-worktree.sh" <<'EOF'
+#!/bin/sh
+printf 'guard %s\n' "${TEST_OS:-Linux}" >> "$TEST_MAKE_CALLS"
+echo "fixture guard refused" >&2
+exit 31
+EOF
+cat > "$target_dir/desktop-apps.sh" <<'EOF'
+#!/bin/sh
+printf 'desktop-apps %s\n' "$*" >> "$TEST_MAKE_CALLS"
+exit 0
+EOF
+chmod +x "$target_dir/"*.sh
+export TEST_MAKE_CALLS="$scratch/desktop-target-calls"
+for os in Darwin Linux; do
+  : > "$TEST_MAKE_CALLS"
+  : > "$TEST_CALLS"
+  if TEST_OS="$os" PATH="$scratch/bin:/usr/bin:/bin" \
+    make -C "$target_dir" desktop-apps > "$scratch/out" 2>&1; then
+    fail "make desktop-apps continued after the guard failed on $os"
+  fi
+  printf 'guard %s\n' "$os" > "$scratch/expected-guard"
+  diff -u "$scratch/expected-guard" "$TEST_MAKE_CALLS" ||
+    fail "make desktop-apps ran a platform command after the guard failed on $os"
+  [[ ! -s "$TEST_CALLS" ]] || fail "make desktop-apps ran an installer on $os"
+done
 
 # The Makefile update completes its core tools before reporting app failure.
 update_dir="$scratch/update"

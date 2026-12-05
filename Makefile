@@ -31,6 +31,7 @@ brew: ## Install the command-line tools in the Brewfile
 	[ "$$(uname -s)" != Darwin ] || brew bundle --file=Brewfile.mac
 
 desktop-apps: ## Install or update desktop apps from official sources
+	./check-worktree.sh
 	[ "$$(uname -s)" != Darwin ] || brew bundle --file=Brewfile.mac
 	[ "$$(uname -s)" != Linux ] || ./desktop-apps.sh update
 

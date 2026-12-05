@@ -12,7 +12,10 @@ for arg in "$@"; do
     *) echo "Unknown option: $arg" >&2; exit 1 ;;
   esac
 done
-if ! $dry_run; then "$repo/check-worktree.sh"; fi
+if ! $dry_run && ! "$repo/check-worktree.sh"; then
+  echo "Refusing to install desktop apps because the worktree guard failed." >&2
+  exit 1
+fi
 
 case "$(uname -s)" in
   Darwin)
@@ -194,12 +197,26 @@ if ! $desktop_available; then
   manual_app "Tailscale" \
     "this routine skipped it without a graphical session; install it from Tailscale's official Linux guide if needed"
 else
-  # Official Snap Store packages for these apps are verified, but their
-  # published Linux builds are only selected automatically on amd64 here.
-  if [[ $arch == amd64 ]]; then
+  # Official Snap Store packages are selected only for verified architectures.
+  snap_apps=()
+  case "$arch" in
+    amd64) snap_apps=(slack telegram-desktop firefox) ;;
+    arm64)
+      snap_apps=(firefox)
+      manual_app "Slack and Telegram" \
+        "this setup only selects their verified amd64 packages; check the vendors' download pages for current ARM64 support"
+      ;;
+    *)
+      manual_app "Slack and Telegram" \
+        "this setup only selects their verified amd64 packages; check the vendors' download pages for current architecture support"
+      manual_app "Firefox" \
+        "the official Ubuntu Snap package is only enabled here on amd64 and arm64; check Mozilla's download page for current support"
+      ;;
+  esac
+  if ((${#snap_apps[@]})); then
     if command -v snap >/dev/null 2>&1 &&
        { $dry_run || snap list >/dev/null 2>&1; }; then
-      for snap_app in slack telegram-desktop firefox; do
+      for snap_app in "${snap_apps[@]}"; do
         if $dry_run; then
           if [[ $mode == update ]]; then run sudo snap refresh "$snap_app"
           else run sudo snap install "$snap_app"; fi
@@ -216,15 +233,10 @@ else
         fi
       done
     else
-      for snap_app in slack telegram-desktop firefox; do
+      for snap_app in "${snap_apps[@]}"; do
         fail_app "$snap_app" "snapd is unavailable; enable Ubuntu's existing Snap support, then retry"
       done
     fi
-  else
-    manual_app "Slack and Telegram" \
-      "this setup only selects their verified amd64 packages; use the official vendor download pages to check current ARM64 support"
-    manual_app "Firefox" \
-      "the official Ubuntu Snap package is only enabled here on amd64; use Mozilla's official download page for ARM64"
   fi
 
   if [[ $arch == amd64 || $arch == arm64 ]]; then
