@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
+# Set TEST_REAL_PNPM to a pnpm executable to check its global bin selection
+# without installing packages. All pnpm state stays in the test home.
 set -euo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
-scratch="$repo/tests/.deployment-test-$$"
+scratch="$repo/tests/.deployment test-$$"
 trap 'rm -rf "$scratch"' EXIT
 mkdir -p "$scratch/repo" "$scratch/bin" "$scratch/home"
 cp "$repo/deployment-tools.sh" "$repo/check-worktree.sh" "$scratch/repo/"
@@ -39,6 +41,15 @@ printf 'pnpm %s\n' "$*" >> "$TEST_CALLS"
 printf 'home %s\n' "$PNPM_HOME" >> "$TEST_CALLS"
 case ":$PATH:" in *":$PNPM_HOME:"*) ;; *) exit 1 ;; esac
 [ -d "$PNPM_HOME" ] || exit 1
+if [ -n "${TEST_REAL_PNPM:-}" ]; then
+  mkdir -p "$HOME/tmp"
+  actual="$(cd "$HOME" && env -i HOME="$HOME" PNPM_HOME="$PNPM_HOME" PATH="$PATH" \
+    TMPDIR="$HOME/tmp" XDG_CONFIG_HOME="$HOME/config" XDG_DATA_HOME="$HOME/data" \
+    XDG_CACHE_HOME="$HOME/cache" XDG_STATE_HOME="$HOME/state" \
+    NPM_CONFIG_USERCONFIG="$HOME/npmrc" NPM_CONFIG_GLOBALCONFIG="$HOME/global-npmrc" \
+    "$TEST_REAL_PNPM" "$1" "$2" bin --global)" || exit 1
+  [ "$actual" = "$PNPM_HOME" ] || exit 1
+fi
 [ "${FAIL_PNPM:-}" != yes ]
 EOF
 chmod +x "$scratch/bin/"* "$scratch/repo/"*.sh
@@ -53,7 +64,8 @@ for TEST_OS in Darwin Linux; do
   if [[ "$TEST_OS" == Darwin ]]; then expected="$HOME/Library/pnpm"; else expected="$HOME/.local/share/pnpm"; fi
   grep -qFx "home $expected" "$TEST_CALLS" || fail "$TEST_OS pnpm home"
   grep -qFx "fnm install --lts" "$TEST_CALLS" || fail "Node install missing"
-  grep -qFx "pnpm --config.engine-strict=true add --global cf@latest vercel@latest" "$TEST_CALLS" || fail "package selection"
+  grep -qFx "pnpm --config.engine-strict=true --config.global-bin-dir=$expected add --global cf@latest vercel@latest" "$TEST_CALLS" || fail "package selection or global bin directory"
+  grep -qF "may require manual build approval" "$scratch/out" || fail "approval guidance missing"
 done
 
 : > "$TEST_CALLS"

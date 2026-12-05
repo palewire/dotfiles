@@ -44,8 +44,10 @@ if ! env FNM_COREPACK_ENABLED=false fnm install --lts; then
   exit 1
 fi
 if ! env FNM_COREPACK_ENABLED=false fnm exec --using=lts-latest "$pnpm_bin" \
-  --config.engine-strict=true add --global cf@latest vercel@latest; then
+  --config.engine-strict=true --config.global-bin-dir="$PNPM_HOME" \
+  add --global cf@latest vercel@latest; then
   echo "Could not install cf and vercel; check Node requirements and the network, then retry make deployment-tools." >&2
   exit 1
 fi
 echo "Cloudflare and Vercel CLIs installed or updated in $PNPM_HOME."
+echo "pnpm may require manual build approval for Cloudflare's workerd; see README."
