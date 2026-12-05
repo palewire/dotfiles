@@ -123,6 +123,28 @@ rm "$HOME/.byobu/.tmux.conf.bak"
 [[ -f "$HOME/.gitconfig" && ! -L "$HOME/.gitconfig" ]] || fail "private git config was not created"
 [[ ! -e "$HOME/doctor.sh" && ! -e "$HOME/check-worktree.sh" && ! -e "$HOME/agent-cli.sh" && ! -e "$HOME/deployment-tools.sh" ]] || fail "utility scripts were linked"
 
+# Run the CI install step with an inherited XDG path outside its new home.
+# Replace only its home creation with a directory inside this test's scratch.
+mkdir "$scratch/ci-home"
+if ! awk '
+  $0 == "      - name: Install into a throwaway home folder" { found = 1; next }
+  found && /^      - name:/ { exit }
+  found && /^        run: \|/ { next }
+  found && /^          / {
+    sub(/^          /, "")
+    if ($0 == "export HOME=\"$(mktemp -d)\"") $0 = "export HOME=\"$CI_TEST_HOME\""
+    print
+  }
+  END { if (!found) exit 1 }
+' "$repo/.github/workflows/check.yml" | (
+  cd "$scratch/main"
+  HOME="$scratch/inherited-home" XDG_CONFIG_HOME="$scratch/inherited-xdg" \
+    CI_TEST_HOME="$scratch/ci-home" bash -eo pipefail
+) >"$scratch/out" 2>&1; then
+  cat "$scratch/out" >&2
+  fail "CI install step failed with an inherited XDG_CONFIG_HOME"
+fi
+
 # Inspect jq's arguments without recording them. The sample values contain a
 # marker, equals signs and trailing newlines; no real private file is read.
 real_jq="$(command -v jq)"
