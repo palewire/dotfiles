@@ -52,7 +52,7 @@ The repo holds a personal setup. Work-only settings live in two untracked files 
 
 `smimesign` is installed by `Brewfile.mac`.
 
-**`~/.zshrc.local`** holds the company AI gateway for Claude Code and its token (see "Private values" below). Add a `claude()` function that refuses to start without the token and passes the gateway address to the real program:
+**`~/.zshrc.local`** holds the company AI gateway for Claude Code and its token (see "Private values" below). Add a `claude()` function that refuses to start without the token and passes the gateway address to the real program. Replace the example address in your private file with the address from your company’s instructions:
 
 ```zsh
 export TR_AI_GATEWAY_KEY=...   # the token
