@@ -18,6 +18,8 @@ When it finishes it lists the few things left to do by hand: make zsh your login
 
 `make update` pulls the latest repo, updates the tools, relinks the files and shows which private values are due for rotation.
 
+After installing Node with `fnm install --lts` and `fnm default lts-latest`, open a new zsh shell. Its `node` should come from fnm, even if Homebrew also has Node installed. Project version files can select a different Node version.
+
 ## What the installer does
 
 - Links each tracked file into your home folder, using the same path it has in the repo. A new file you commit is picked up automatically.

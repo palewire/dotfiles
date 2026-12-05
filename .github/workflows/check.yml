@@ -38,6 +38,8 @@ jobs:
         run: ./bootstrap.sh --dry-run
       - name: zsh syntax
         run: zsh -n .zshrc
+      - name: Check Node selection in zsh
+        run: bash .github/tests/fnm-zsh.sh
       - name: Install into a throwaway home folder
         run: |
           export HOME="$(mktemp -d)"
