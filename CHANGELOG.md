@@ -6,18 +6,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-05
+
 ### Added
 
 - Document private Codex gateway setup when moving to a new machine.
 - Install and update Slack, Signal, Telegram, Claude Desktop, GitHub Copilot, Obsidian, Tailscale and Firefox from official sources on supported Mac and Ubuntu platforms.
-- Install OpenAI's current ChatGPT desktop app on Mac, which includes Codex mode; document that no official Linux Codex desktop package was verified.
+- Install OpenAI's current ChatGPT desktop app on Mac, which includes Codex mode. Check OpenAI's current support before relying on Codex on an Intel Mac; no official Linux Codex desktop package was verified.
+- On Ubuntu, Signal and Telegram are supported on amd64; Slack and Telegram are not automatically installed on arm64. Claude Desktop requires Ubuntu 22.04 or later on amd64 or arm64 and is in beta; Cowork also needs optional virtualization setup. GitHub Copilot, Obsidian, Tailscale and Firefox support amd64 and arm64. Desktop apps and Tailscale are skipped without a graphical session.
 - Add an Obsidian applications-menu launcher and only replace its app files when the setup's ownership marker matches.
 - Run the worktree safety check before desktop app installs, and include Firefox's verified Ubuntu arm64 Snap.
 
 ### Changed
 
 - Group internal setup helpers under `scripts/`; keep user-facing setup commands at the repo root.
-- Document the one-time pull-before-update sequence when upgrading to the new helper paths.
+- On each existing machine, run `git pull --ff-only` in the dotfiles repo once **before** `make update` to pick up the new helper paths.
 
 ## [2.0.0] - 2026-12-05
 
@@ -109,7 +112,8 @@ First numbered release.
 - Keep all private values in one untracked file, `~/.zshrc.local`, and manage
   them with `secrets.sh` ([#6]).
 
-[Unreleased]: https://github.com/palewire/dotfiles/compare/2.0.0...HEAD
+[Unreleased]: https://github.com/palewire/dotfiles/compare/3.0.0...HEAD
+[3.0.0]: https://github.com/palewire/dotfiles/compare/2.0.0...3.0.0
 [2.0.0]: https://github.com/palewire/dotfiles/compare/1.3.0...2.0.0
 [1.3.0]: https://github.com/palewire/dotfiles/compare/1.2.0...1.3.0
 [1.2.0]: https://github.com/palewire/dotfiles/compare/1.1.1...1.2.0
