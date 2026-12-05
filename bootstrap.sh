@@ -7,7 +7,7 @@
 #   ./bootstrap.sh --dry-run  say what would happen, change nothing
 #
 # Steps: basic packages, Homebrew, oh-my-zsh, the tools in
-# the Brewfile, the coding-agent and deployment CLIs, then ./install.sh.
+# the Brewfile, the coding-agent and deployment CLIs, ./install.sh, then Mac apps.
 set -euo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -73,7 +73,6 @@ else run env RUNZSH=no CHSH=no KEEP_ZSHRC=yes sh -c "$(curl -fsSL https://raw.gi
 step "Tools from the Brewfile"
 if [[ -n $brew_bin ]]; then
   run brew bundle --file="$repo/Brewfile"
-  if [[ $os == mac ]]; then run brew bundle --file="$repo/Brewfile.mac"; fi
 else echo "Homebrew not available (dry run), skipping."; fi
 
 step "Coding-agent CLIs"
@@ -85,6 +84,17 @@ if $dry_run; then "$repo/deployment-tools.sh" --dry-run; else "$repo/deployment-
 
 step "Link the dotfiles and install the zsh plugins"
 if $dry_run; then "$repo/install.sh" --dry-run | sed 's/^/  /'; else "$repo/install.sh"; fi
+
+apps_failed=false
+if [[ $os == mac ]]; then
+  step "Mac apps from the Brewfile"
+  if [[ -n $brew_bin ]]; then
+    if ! run brew bundle --file="$repo/Brewfile.mac"; then
+      apps_failed=true
+      echo "Mac app installation failed. Check Homebrew's errors for existing apps or permission problems, resolve them, then rerun make bootstrap." >&2
+    fi
+  else echo "Homebrew not available (dry run), skipping."; fi
+fi
 
 step "Still to do by hand"
 echo "  1. Make zsh your login shell:      chsh -s \$(which zsh)"
@@ -98,3 +108,4 @@ echo "  5. Turn on the commit checks:      cd $repo && uvx pre-commit install"
 if [[ $os == linux ]]; then
   echo "  6. Install Ghostty separately; see the Ubuntu instructions in README.md."
 fi
+if $apps_failed; then exit 1; fi

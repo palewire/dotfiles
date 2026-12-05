@@ -10,7 +10,7 @@ cd ~/Code/dotfiles
 make bootstrap
 ```
 
-`make bootstrap` works on macOS and Ubuntu and is safe to run again. It installs the basic packages, Homebrew, oh-my-zsh and its two plugins, the tools in the `Brewfile`, the Cloudflare and Vercel CLIs, and Claude Code, OpenAI Codex CLI and GitHub Copilot CLI. It then runs the dotfiles installer. Run `./bootstrap.sh --dry-run` first to see what it would do. Existing files are normally renamed to `NAME.bak`; see the Ghostty section below for extra safety checks.
+`make bootstrap` works on macOS and Ubuntu and is safe to run again. It installs the basic packages, Homebrew, oh-my-zsh and its two plugins, the tools in the `Brewfile`, the Cloudflare and Vercel CLIs, and Claude Code, OpenAI Codex CLI and GitHub Copilot CLI. It then runs the dotfiles installer and, on macOS, installs the apps in `Brewfile.mac`. If app installation fails, check Homebrew's errors for existing apps or permission problems, resolve them and rerun `make bootstrap`. The command reports failure even though the earlier steps finished. Run `./bootstrap.sh --dry-run` first to see what it would do. Existing files are normally renamed to `NAME.bak`; see the Ghostty section below for extra safety checks.
 
 When it finishes it lists the few things left to do by hand: make zsh your login shell, create `~/.zshrc.local` (see below), sign in with `gh auth login`, choose when to sign in to the coding-agent CLIs, and import your GPG key. Setup does not start those CLIs or sign in for you.
 
