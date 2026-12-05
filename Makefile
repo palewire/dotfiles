@@ -1,4 +1,4 @@
-.PHONY: help bootstrap install update dry-run pull-settings brew lint scan-history secrets rotate
+.PHONY: help bootstrap install update dry-run pull-settings brew doctor test lint scan-history secrets rotate
 
 help: ## Show this list
 	@rg -N '^[a-z-]+:.*##' $(MAKEFILE_LIST) 2>/dev/null || grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST)
@@ -7,6 +7,7 @@ bootstrap: ## Set up a brand-new Mac or Ubuntu machine from scratch
 	./bootstrap.sh
 
 update: ## Pull the latest repo, update the tools, relink, and show which secrets are due
+	./check-worktree.sh
 	git pull --ff-only
 	brew bundle --file=Brewfile
 	[ "$$(uname -s)" != Darwin ] || brew bundle --file=Brewfile.mac
@@ -25,6 +26,12 @@ pull-settings: ## Copy ~/.claude/settings.json back into the repo, minus the pri
 brew: ## Install the command-line tools in the Brewfile
 	brew bundle --file=Brewfile
 	[ "$$(uname -s)" != Darwin ] || brew bundle --file=Brewfile.mac
+
+doctor: ## Check setup without changing it or showing private values
+	@./doctor.sh
+
+test: ## Run setup safety tests
+	./tests/test-setup.sh
 
 lint: ## Scan for secrets, check shell scripts and check .zshrc syntax
 	uvx pre-commit run --all-files

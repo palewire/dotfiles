@@ -14,11 +14,19 @@ make bootstrap
 
 When it finishes it lists the few things left to do by hand: make zsh your login shell, create `~/.zshrc.local` (see below), sign in with `gh auth login`, and import your GPG key.
 
+Run `make doctor` for a read-only, local check of representative tools, Git signing, sign-in information and custom certificate settings. It does not show private values, sign in, contact services, or check every tool. `FAIL` means a checked tool or setting is broken or missing and makes the command exit unsuccessfully. `NOT CONFIGURED` means a checked setting was not found; `NOT VERIFIED` means it could not be confirmed without further checks. Neither proves a sign-in, signing key or certificate works. A custom certificate is optional; the check does not inspect system trust.
+
 ## Keeping up to date
 
 `make update` pulls the latest repo, updates the tools, relinks the files and shows which private values are due for rotation.
 
 After installing Node with `fnm install --lts` and `fnm default lts-latest`, open a new zsh shell. Its `node` should come from fnm, even if Homebrew also has Node installed. Project version files can select a different Node version.
+
+## Developing safely
+
+Live links should point to a normal checkout that will stay in place, not a temporary Git worktree. `make install`, `make bootstrap` and `make update` refuse linked worktrees before changing anything. Dry runs are allowed; `make pull-settings` only copies settings into the checkout. Use the normal checkout to install the finished changes.
+
+To try a real install safely, create a **separate clone**, set `HOME` to a new empty directory reserved for the test, and run `./install.sh` there. Do not remove that clone until you are finished inspecting the test home: its links point to the clone. Never run a real bootstrap in a test home; it also installs system packages. `make test` runs isolated tests without touching your live configuration.
 
 ## What the installer does
 

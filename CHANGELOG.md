@@ -6,11 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- `make doctor` checks representative tools and setup locally without exposing private values.
+
 ### Changed
 
 - The Claude Code gateway example now uses a placeholder; set your company gateway address in `~/.zshrc.local`.
 - Turned the new Mac setup notes into a checklist that covers work backups, company access, private credentials and verifying the new Mac before retiring the old one.
 - uv no longer inherits a project `.env` setting from zsh; README and agent instructions document explicit, safer use in trusted worktrees.
+- Installation and updates refuse temporary Git worktrees before making changes; dry runs still work.
 
 ### Fixed
 
