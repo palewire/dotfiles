@@ -77,12 +77,16 @@ claude() {
 
 ### Moving to a new Mac
 
-1. Run `make bootstrap`, which installs the tools in `Brewfile` and the apps in `Brewfile.mac`.
-2. Create the two files above by hand. Move the token from your password manager. Never copy it into the repo.
-3. The company certificate lines (`REQUESTS_CA_BUNDLE`, `NODE_EXTRA_CA_CERTS` and similar) are added to `~/.zprofile` by the company's certificate tool. Run that tool again on the new Mac instead of copying the file.
-4. Copy by hand, outside this repo: `~/.ssh`, `~/.gnupg`, `~/.aws`, and any `.env` files in your projects.
-5. Install a Node version with fnm: `fnm install --lts`, then `fnm default lts-latest`. For Ruby, run `mise settings add idiomatic_version_file_enable_tools ruby` and `mise use --global ruby@4.0`. Also install Claude Code, then run `make install`.
-6. Sign in to GitHub with `gh auth login`.
+- [ ] Before moving, inventory work in every project: branches, stashes, untracked and ignored files, local datasets and notebooks. Back up needed files, databases and Docker volumes, and check that the backups can be opened or restored.
+- [ ] List apps and paid licenses. Export browser bookmarks and settings with the browser's own tools; on the new Mac, sign in and restore them. Don't copy browser profiles, cookies or active sessions.
+- [ ] Ask IT to confirm company device enrollment, VPN, SSO, MFA and approved developer tools for the new Mac.
+- [ ] Clone this repo and run `make bootstrap` to install the tools in `Brewfile` and apps in `Brewfile.mac`.
+- [ ] Create `~/.gitconfig.local` and `~/.zshrc.local` by hand. Keep secrets out of this public repo; get fresh credentials where practical rather than blindly copying them. Store private values in your password manager and `~/.zshrc.local`.
+- [ ] Run the company's certificate tool on the new Mac to add `REQUESTS_CA_BUNDLE`, `NODE_EXTRA_CA_CERTS` and similar lines to `~/.zprofile`; don't copy those lines from the old Mac.
+- [ ] Review `~/.ssh`, `~/.gnupg`, `~/.aws` and project `.env` files. Reissue keys and credentials where practical; securely transfer only what you still need, outside this repo. For AWS, check access with `aws sts get-caller-identity --profile NAME`.
+- [ ] Install Node with `fnm install --lts` and `fnm default lts-latest`. For Ruby, run `mise settings add idiomatic_version_file_enable_tools ruby` and `mise use --global ruby@4.0`. Install Claude Code, then run `make install`.
+- [ ] Sign in to GitHub with `gh auth login` and 1Password; turn on “Integrate with 1Password CLI” in Settings, Developer, then check `op account list`.
+- [ ] Test your work, apps, sign-ins, network access and developer tools on the new Mac. Keep the old Mac until everything you need works; then erase or return it using company instructions.
 
 ## Private values (not in the repo)
 
