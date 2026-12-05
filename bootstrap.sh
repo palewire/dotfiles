@@ -12,7 +12,13 @@ set -euo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 dry_run=false
-[[ "${1:-}" == "--dry-run" ]] && dry_run=true
+for arg in "$@"; do
+  case "$arg" in
+    --dry-run) dry_run=true ;;
+    *) echo "Unknown option: $arg" >&2; exit 1 ;;
+  esac
+done
+if ! $dry_run; then "$repo/check-worktree.sh"; fi
 
 step() { echo; echo "==> $*"; }
 run() { if $dry_run; then echo "  would run: $*"; else "$@"; fi; }
@@ -50,10 +56,11 @@ else
     done
   fi
 fi
-[[ -n $brew_bin ]] && eval "$("$brew_bin" shellenv)"
+if [[ -n $brew_bin ]] && ! $dry_run; then eval "$("$brew_bin" shellenv)"; fi
 
 step "oh-my-zsh"
 if [[ -d $HOME/.oh-my-zsh ]]; then echo "oh-my-zsh already installed."
+elif $dry_run; then echo "  would run: the official oh-my-zsh installer"
 else run env RUNZSH=no CHSH=no KEEP_ZSHRC=yes sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended --keep-zshrc; fi
 
 step "Tools from the Brewfile"

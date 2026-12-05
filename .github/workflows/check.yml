@@ -37,6 +37,8 @@ jobs:
           ./gitleaks git --no-banner --redact .
       - name: Bootstrap dry run
         run: ./bootstrap.sh --dry-run
+      - name: Setup safety tests
+        run: make test
       - name: zsh syntax
         run: zsh -n .zshrc
       - name: Check Node selection in zsh
