@@ -7,12 +7,12 @@ bootstrap: ## Set up a brand-new Mac or Ubuntu machine from scratch
 	./bootstrap.sh
 
 update: ## Pull the latest repo, update the tools, relink, and show which secrets are due
-	./check-worktree.sh
+	./scripts/check-worktree.sh
 	git pull --ff-only
 	brew bundle --file=Brewfile
 	[ "$$(uname -s)" != Darwin ] || brew bundle --file=Brewfile.mac
-	./agent-cli.sh update
-	./deployment-tools.sh
+	./scripts/agent-cli.sh update
+	./scripts/deployment-tools.sh
 	./install.sh
 	./secrets.sh list
 
@@ -30,7 +30,7 @@ brew: ## Install the command-line tools in the Brewfile
 	[ "$$(uname -s)" != Darwin ] || brew bundle --file=Brewfile.mac
 
 deployment-tools: ## Install or update Cloudflare and Vercel CLIs
-	./deployment-tools.sh
+	./scripts/deployment-tools.sh
 
 doctor: ## Check setup without changing it or showing private values
 	@./doctor.sh

@@ -2,7 +2,7 @@
 # Install the current Cloudflare and Vercel CLIs with pnpm and fnm's latest LTS.
 set -euo pipefail
 
-repo="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 if (($# > 1)); then echo "Unexpected arguments." >&2; exit 1; fi
 case "${1:-}" in
   --dry-run)
@@ -11,7 +11,7 @@ case "${1:-}" in
   "") ;;
   *) echo "Unknown option: $1" >&2; exit 1 ;;
 esac
-"$repo/check-worktree.sh"
+"$repo/scripts/check-worktree.sh"
 
 case "$(uname -s)" in
   Darwin) export PNPM_HOME="$HOME/Library/pnpm" ;;

@@ -6,9 +6,9 @@ This repo holds Ben's personal config files. It is **public**.
 
 - Never commit tokens, passwords, API keys or private URLs. Private values live in one untracked file, `~/.zshrc.local`. Shell tokens are `export` lines. Claude Code values are plain `ANTHROPIC_...=value` lines (not exported).
 - `.gitconfig` is the one file that is not linked: `~/.gitconfig` is a private file that includes the repo's copy, so `git config --global` can't write into this public repo. Do not turn it back into a link.
-- Files in this repo mirror their path under `~`. `.zshrc` here is `~/.zshrc`, `.claude/CLAUDE.md` is `~/.claude/CLAUDE.md`.
+- Dotfiles in this repo mirror their path under `~`. `.zshrc` here is `~/.zshrc`, `.claude/CLAUDE.md` is `~/.claude/CLAUDE.md`. Internal setup helpers belong in `scripts/` and are never linked into `~`.
 - Keep it working on both macOS and Ubuntu: no hard-coded `/home/...` paths, and use `__HOME__` in `.claude/settings.json`. `.zshrc` finds Homebrew itself.
-- `install.sh` links every tracked file into `~`, renaming anything already there to `NAME.bak`. It never deletes. Run `./install.sh --dry-run` first to see what it would do.
+- `install.sh` links tracked dotfiles into `~`, renaming anything already there to `NAME.bak`. It never deletes. It excludes `scripts/` and other non-dotfiles. Run `./install.sh --dry-run` first to see what it would do.
 - Ghostty config has extra checks: resolve conflicting native macOS or XDG config files and existing Ghostty backups before installing; see README.
 - `.claude/settings.json` is the one file that is copied, not linked, because the live file needs the private `env` block. `./install.sh` builds the live file from the repo copy plus the `ANTHROPIC_*` lines in `~/.zshrc.local`. `./install.sh --pull-settings` copies the live file back into the repo with `env` removed.
 - `.claude/CLAUDE.md` is the single source for global agent instructions. `.codex/AGENTS.md` points to it, and `.copilot/copilot-instructions.md` and `.agents/AGENTS.md` are symlinks to it. Edit `CLAUDE.md`, not the others.
@@ -23,7 +23,7 @@ This repo holds Ben's personal config files. It is **public**.
 
 ## Adding a file
 
-Put it in the repo at the same path it has under `~` and commit it. `install.sh` finds it by itself. Files that should not be linked go in the `SKIP` list at the top of `install.sh`.
+Put dotfiles in the repo at the same path they have under `~` and commit them. `install.sh` finds them by itself. Internal setup helpers belong in `scripts/`; other files that should not be linked go in the `SKIP` list at the top of `install.sh`.
 
 ## Checks
 

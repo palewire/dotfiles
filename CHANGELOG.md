@@ -10,6 +10,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Document private Codex gateway setup when moving to a new machine.
 
+### Changed
+
+- Group internal setup helpers under `scripts/`; keep user-facing setup commands at the repo root.
+
 ## [2.0.0] - 2026-12-05
 
 ### Added

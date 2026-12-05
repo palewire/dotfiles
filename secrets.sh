@@ -46,7 +46,7 @@ list_secrets() {
 set_secret() {
   local name="${1:-}" value prefix="export " tmp found=false line
   [[ "$name" =~ ^[A-Z][A-Z0-9_]*$ ]] || { echo "Give a name in capitals, like TR_GATEWAY_TOKEN." >&2; exit 1; }
-  if [[ "$name" == ANTHROPIC_* ]]; then "$repo/check-worktree.sh"; fi
+  if [[ "$name" == ANTHROPIC_* ]]; then "$repo/scripts/check-worktree.sh"; fi
   # Claude Code values are plain lines so they are not passed to every program.
   [[ "$name" == ANTHROPIC_* ]] && prefix=""
   if [[ -t 0 ]]; then

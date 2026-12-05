@@ -44,7 +44,7 @@ Sign in separately when needed with `fly auth login`, `cf auth login`, or `verce
 
 ## Coding-agent CLIs
 
-`make bootstrap` installs the official standalone versions of Claude Code, Codex CLI and Copilot CLI on macOS and Linux. These installs do not use Node or npm, so switching Node versions does not hide the commands. `make update` runs the vendors' installers again to refresh them; you can also run `./agent-cli.sh update` without updating the rest of the machine. To see the installer commands without running them, use `./agent-cli.sh install --dry-run`.
+`make bootstrap` installs the official standalone versions of Claude Code, Codex CLI and Copilot CLI on macOS and Linux. These installs do not use Node or npm, so switching Node versions does not hide the commands. `make update` runs the vendors' installers again to refresh them; you can also run `./scripts/agent-cli.sh update` without updating the rest of the machine. To see the installer commands without running them, use `./scripts/agent-cli.sh install --dry-run`.
 
 The installers download and run scripts from the vendors' official addresses: [Anthropic](https://claude.ai/install.sh), [OpenAI](https://chatgpt.com/codex/install.sh) and [GitHub](https://gh.io/copilot-install). Review those vendors' instructions and your organization's policies before installing or using an agent. Bootstrap does not sign in or start an agent session.
 
@@ -62,7 +62,8 @@ To exercise actual Byobu and tmux as well, set `TEST_REAL_OMZ` to a clean checko
 
 ## What the installer does
 
-- Links each tracked file into your home folder, using the same path it has in the repo. A new file you commit is picked up automatically.
+- Links each tracked dotfile into your home folder, using the same path it has in the repo. A new dotfile you commit is picked up automatically.
+- Keeps internal setup helpers in `scripts/` and never links that directory into your home folder.
 - Skips `.xbindkeysrc` on a Mac, because it is for Linux desktops.
 - Links Ghostty's shared config and startup script after checking for conflicting config files and existing backups.
 - Builds `~/.claude/settings.json` from `.claude/settings.json` plus the `ANTHROPIC_*` lines in `~/.zshrc.local`, filling in your home folder path.

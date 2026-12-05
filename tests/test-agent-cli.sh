@@ -35,7 +35,7 @@ assert_count() {
   [[ "$count" == "$3" ]] || fail "expected $3 matches for $2, got $count"
 }
 
-/bin/bash "$repo/agent-cli.sh" install >"$scratch/out"
+/bin/bash "$repo/scripts/agent-cli.sh" install >"$scratch/out"
 assert_contains "$scratch/calls" "https://claude.ai/install.sh"
 assert_contains "$scratch/calls" "https://chatgpt.com/codex/install.sh"
 assert_contains "$scratch/calls" "https://gh.io/copilot-install"
@@ -45,20 +45,20 @@ assert_count "$scratch/calls" '/sh$' 1
 [[ ! -e "$HOME/.claude" && ! -e "$HOME/.config" ]] || fail "installer test created sign-in data"
 
 rm "$scratch/calls"
-/bin/bash "$repo/agent-cli.sh" update >"$scratch/out"
+/bin/bash "$repo/scripts/agent-cli.sh" update >"$scratch/out"
 assert_count "$scratch/calls" '^curl ' 3
 
 rm "$scratch/calls"
-/bin/bash "$repo/agent-cli.sh" install --dry-run >"$scratch/out"
+/bin/bash "$repo/scripts/agent-cli.sh" install --dry-run >"$scratch/out"
 assert_contains "$scratch/out" "would install Claude Code"
 assert_contains "$scratch/out" "would install OpenAI Codex CLI"
 assert_contains "$scratch/out" "would install GitHub Copilot CLI"
 [[ ! -e "$scratch/calls" ]] || fail "dry run contacted an installer"
 
-if TEST_FAIL_URL="gh.io/copilot-install" /bin/bash "$repo/agent-cli.sh" install >"$scratch/out" 2>&1; then
+if TEST_FAIL_URL="gh.io/copilot-install" /bin/bash "$repo/scripts/agent-cli.sh" install >"$scratch/out" 2>&1; then
   fail "installer failure was ignored"
 fi
-if TEST_FAIL_INSTALLER=1 /bin/bash "$repo/agent-cli.sh" install >"$scratch/out" 2>&1; then
+if TEST_FAIL_INSTALLER=1 /bin/bash "$repo/scripts/agent-cli.sh" install >"$scratch/out" 2>&1; then
   fail "vendor installer failure was ignored"
 fi
 
