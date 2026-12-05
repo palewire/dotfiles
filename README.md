@@ -26,7 +26,15 @@ Bootstrap installs the latest LTS Node with fnm for the deployment CLIs. To make
 
 Homebrew installs Fly.io's `flyctl` (also available as `fly`) on both systems. An older `~/.fly/bin` installation is left in place but comes after Homebrew on PATH. Open a new shell and use `type -a flyctl fly` to check which copies are selected; `~/.zshrc.local` or other shell settings can change that order.
 
-Bootstrap and `make update` install or update Cloudflare's official `cf` package and the `vercel` package globally with Homebrew's pnpm. Run `make deployment-tools` to retry just these two after `make brew`. The script downloads the latest LTS Node via fnm and installs with that Node, without changing an existing fnm default. It stops on download, package, or Node compatibility errors; fix the reported problem and retry. It sets up `~/Library/pnpm` on macOS or `~/.local/share/pnpm` on Ubuntu, without running `pnpm setup` or editing shell profiles. Open a new shell after installing the dotfiles.
+Bootstrap and `make update` install or update Cloudflare's official `cf` package and the `vercel` package globally with Homebrew's pnpm. Run `make deployment-tools` to retry just these two after `make brew`. The script downloads the latest LTS Node via fnm and installs with that Node, without changing an existing fnm default. It stops on download, package, or Node compatibility errors; fix the reported problem and retry. It uses `~/Library/pnpm` on macOS or `~/.local/share/pnpm` on Ubuntu for the commands, without running `pnpm setup` or changing saved pnpm settings or shell profiles. Open a new shell after installing the dotfiles.
+
+pnpm 12 may report that Cloudflare's `workerd` build is awaiting approval, even when installation succeeds. Until its build runs, features that need the Workers runtime may not work. Review the notice and, if you trust that package, approve only `workerd` after opening a new shell:
+
+```sh
+fnm exec --using=lts-latest "$(brew --prefix pnpm)/bin/pnpm" --config.global-bin-dir="$PNPM_HOME" approve-builds --global workerd
+```
+
+This saves permission for the default-registry `workerd` package across global installs and rebuilds affected groups; it does not approve unrelated packages. Do not use `--all` without reviewing every pending build. Setup does not approve builds automatically. See [pnpm's approval documentation](https://pnpm.io/cli/approve-builds).
 
 The global pnpm tools remain available when fnm switches Node versions, but they run using the current Node. Cloudflare supports recent Node LTS releases and Vercel requires Node 20 or newer. A project may select an older version; use `fnm exec --using=lts-latest cf --version` or `fnm exec --using=lts-latest vercel --version` to run a command with the installed LTS instead. Check the [Cloudflare requirements](https://developers.cloudflare.com/cf/get-started/) and [Vercel CLI documentation](https://vercel.com/docs/cli) for current requirements. If another `cf` command takes precedence, Cloudflare also provides `cloudflare`; use `type -a cf cloudflare vercel` to check.
 
