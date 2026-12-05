@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Turned the new Mac setup notes into a checklist that covers work backups, company access, private credentials and verifying the new Mac before retiring the old one.
+
 ### Fixed
 
 - `.aws/config` sets a default region of us-west-2, so plain `aws` commands work without a profile.
