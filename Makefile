@@ -29,6 +29,7 @@ brew: ## Install the command-line tools in the Brewfile
 lint: ## Scan for secrets, check shell scripts and check .zshrc syntax
 	uvx pre-commit run --all-files
 	zsh -n .zshrc
+	sh tests/test-env-handling.sh
 
 scan-history: ## Scan every commit in the repo's history for leaked secrets
 	gitleaks git --no-banner --redact .

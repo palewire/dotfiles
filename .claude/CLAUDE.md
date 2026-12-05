@@ -82,3 +82,11 @@ When you encounter problems with how the repository is configured to work with a
 My company requires SNYK to be integrated into our CI/CD pipelines. It is often broken and inessential. You should ignore and not let it stop you from proceeding with your work.
 
 My company also includes a nonsense CI step called "WIP" that should always be ignored and not block the progress of your work. It does nothing.
+
+## Private project environment files
+
+- Treat `.env` files and inherited environment variables as private. Never inspect, print, log, summarize, or commit a real `.env` file or its values.
+- Use synthetic values for tests. Do not copy, move, symlink, share, or otherwise transfer a real `.env` or its values without the user's explicit approval and a trusted destination. Never populate a worktree with credentials automatically.
+- Do not load a real `.env` into a command unless the user explicitly asks and identifies the worktree as trusted. Do not use `source` or `.` to load `.env` files as shell code.
+- By default, clear an inherited `UV_ENV_FILE` when running uv in an agent-managed worktree. If the user explicitly authorizes a trusted `.env`, select it for that command with `uv run --env-file /absolute/path/to/.env ...`; an explicit path does not limit what the command can access.
+- Environment variables already present in the process take precedence over values in the env file. Avoid commands that expose either set of values in output.
