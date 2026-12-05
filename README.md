@@ -10,7 +10,7 @@ cd ~/Code/dotfiles
 make bootstrap
 ```
 
-`make bootstrap` works on macOS and Ubuntu and is safe to run again. It installs the basic packages, Homebrew, oh-my-zsh and its two plugins, the tools in the `Brewfile`, the Cloudflare and Vercel CLIs, and Claude Code, OpenAI Codex CLI and GitHub Copilot CLI. It then runs the dotfiles installer. Run `./bootstrap.sh --dry-run` first to see what it would do. Anything already in your home folder is renamed to `NAME.bak`, never deleted.
+`make bootstrap` works on macOS and Ubuntu and is safe to run again. It installs the basic packages, Homebrew, oh-my-zsh and its two plugins, the tools in the `Brewfile`, the Cloudflare and Vercel CLIs, and Claude Code, OpenAI Codex CLI and GitHub Copilot CLI. It then runs the dotfiles installer. Run `./bootstrap.sh --dry-run` first to see what it would do. Existing files are normally renamed to `NAME.bak`; see the Ghostty section below for extra safety checks.
 
 When it finishes it lists the few things left to do by hand: make zsh your login shell, create `~/.zshrc.local` (see below), sign in with `gh auth login`, choose when to sign in to the coding-agent CLIs, and import your GPG key. Setup does not start those CLIs or sign in for you.
 
@@ -48,14 +48,29 @@ Live links should point to a normal checkout that will stay in place, not a temp
 
 To try a real install safely, create a **separate clone**, set `HOME` to a new empty directory reserved for the test, and run `./install.sh` there. Do not remove that clone until you are finished inspecting the test home: its links point to the clone. Never run a real bootstrap in a test home; it also installs system packages. `make test` runs isolated tests without touching your live configuration.
 
+To exercise actual Byobu and tmux as well, set `TEST_REAL_OMZ` to a clean checkout of [oh-my-zsh](https://github.com/ohmyzsh/ohmyzsh), then run `make test-terminal-real`. It uses a private test home, a pseudo-terminal and its own tmux socket; it never attaches to the default socket. It blocks Byobu's name-based process cleanup and its old global screen-flag cleanup, and disables the background package-update indicator in the test. If Ghostty is installed, set `TEST_GHOSTTY_RESOURCES` to its `ghostty` resources directory to check the real zsh integration too. The test needs `byobu-tmux`, `tmux`, Python 3 and zsh.
+
 ## What the installer does
 
 - Links each tracked file into your home folder, using the same path it has in the repo. A new file you commit is picked up automatically.
 - Skips `.xbindkeysrc` on a Mac, because it is for Linux desktops.
+- Links Ghostty's shared config and startup script after checking for conflicting config files and existing backups.
 - Builds `~/.claude/settings.json` from `.claude/settings.json` plus the `ANTHROPIC_*` lines in `~/.zshrc.local`, filling in your home folder path.
 - `make pull-settings` copies your live Claude settings back into the repo, with the private block removed, so you can review and commit changes.
 
 Codex, Copilot and generic agents read short files that point back to `.claude/CLAUDE.md`, so global instructions are written once. Skills in `.claude/skills/` are linked into `~/.agents/skills` and `~/.codex/skills` too, one folder at a time so Codex keeps its own. After linking, the installer checks that every pointer still resolves.
+
+## Ghostty and Byobu
+
+The shared Ghostty config uses IBM Plex Mono, the light and dark Catppuccin themes, and the existing window and notification preferences. Its scrollback limit is 52,428,800 **bytes** (50 MiB), not lines. Byobu keeps its own history separately; use its copy mode to scroll through it.
+
+On macOS, the Brewfile installs Ghostty, Byobu and the font. On Ubuntu, bootstrap installs zsh and Byobu and, when available, the `fonts-ibm-plex` apt package (in Ubuntu's multiverse repository). Enable multiverse and install that package if bootstrap reports it unavailable. Bootstrap installs oh-my-zsh on both systems. Ubuntu Ghostty is a separate step: Ubuntu 26.04 and later offer `sudo apt install ghostty`; for older releases consult [Ghostty's installation guide](https://ghostty.org/docs/install/binary) for a community package or [build from source](https://ghostty.org/docs/install/build). Community packages are not official Ghostty binaries. Verify the font with `ghostty +list-fonts` and the config with `ghostty +validate-config`.
+
+Ghostty reads `~/.config/ghostty/config.ghostty`, then `~/.config/ghostty/config`. On macOS it also reads both `~/Library/Application Support/com.mitchellh.ghostty/config.ghostty` and `config` afterward, so those can override the shared settings. Before making **any** install changes, the installer stops if either native macOS file or `~/.config/ghostty/config.ghostty` exists. Move each one to a safe location of your choosing, review it, and rerun the installer. The shared `config` and `start` are linked under `~/.config/ghostty`; existing files there are moved to `.bak` only if that backup name is free. The same backup check applies to `~/.byobu/.tmux.conf`; review its backup for any settings you want to keep. The installer refuses a custom `XDG_CONFIG_HOME` rather than linking a config Ghostty would not read: unset it or set it to `~/.config` consistently for both installation and Ghostty. See [Ghostty's config lookup documentation](https://ghostty.org/docs/config).
+
+Each new Ghostty surface starts Byobu's tmux backend, unless already inside tmux, screen or an SSH session. Byobu retains its existing status bar and F12 bindings. New Byobu windows start `/bin/zsh` as a login shell, even if the account's default shell differs; `.zshrc` loads oh-my-zsh. Restart an existing Byobu server to pick up the changed profile and shell settings, after saving any work in its windows. If Byobu fails or is missing, Ghostty reports the problem and starts a login zsh instead. If zsh itself is missing, it reports that and tries the account's `SHELL`, then `/bin/sh`. Missing oh-my-zsh is reported without stopping zsh. Install the missing tools and open a new surface.
+
+Ghostty cannot automatically inject its shell integration into a Byobu command, so `.zshrc` loads Ghostty's integration explicitly when its resources are available locally. This also covers new Byobu zsh windows when the server has that environment; existing servers may need restarting. Some features such as prompt navigation and command-finished notifications depend on Ghostty integration and tmux passing the relevant terminal sequences, so they may not all work inside Byobu. SSH does not automatically start another Byobu or load local Ghostty integration on the remote host. For remote terminal compatibility, see [Ghostty's terminfo and SSH guidance](https://ghostty.org/docs/help/terminfo#ssh); Byobu may instead use its own tmux terminal type. Check the remote host's terminfo for the actual `TERM`.
 
 ## Work settings (not in the repo)
 

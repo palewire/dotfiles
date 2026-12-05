@@ -15,6 +15,7 @@ local_file="$HOME/.zshrc.local"
 
 # Tracked files that are not linked into the home folder.
 SKIP=(README.md LICENSE CHANGELOG.md RELEASING.md AGENTS.md install.sh bootstrap.sh agent-cli.sh deployment-tools.sh secrets.sh check-worktree.sh doctor.sh Makefile Brewfile Brewfile.mac .gitconfig .pre-commit-config.yaml .github/workflows/check.yml "$settings")
+SKIP+=(.config/ghostty/config .config/ghostty/start)
 # Files that only make sense on Linux (a Mac skips them).
 [[ "$(uname -s)" == "Linux" ]] || SKIP+=(.xbindkeysrc)
 
@@ -114,6 +115,47 @@ if $pull_settings; then
 fi
 
 cd "$repo"
+# Ghostty reads macOS files after XDG files. Stop before changing anything if
+# another file could add or override settings; never overwrite a backup.
+check_terminal_configs() {
+  local f dest src problem=false
+  if [[ -n "${XDG_CONFIG_HOME:-}" && "$XDG_CONFIG_HOME" != "$HOME/.config" ]]; then
+    echo "Ghostty: XDG_CONFIG_HOME is not ~/.config. Set it to ~/.config or unset it before installing." >&2
+    problem=true
+  fi
+  f="$HOME/.config/ghostty/config.ghostty"
+  if [[ -e "$f" || -L "$f" ]]; then
+    echo "Ghostty: move $f aside before installing; it is also read by Ghostty." >&2
+    problem=true
+  fi
+  if [[ "$(uname -s)" == Darwin ]]; then
+    for f in "$HOME/Library/Application Support/com.mitchellh.ghostty/config" "$HOME/Library/Application Support/com.mitchellh.ghostty/config.ghostty"; do
+      if [[ -e "$f" || -L "$f" ]]; then
+        echo "Ghostty: move $f aside before installing; macOS reads it after the shared config." >&2
+        problem=true
+      fi
+    done
+  fi
+  for f in config start; do
+    dest="$HOME/.config/ghostty/$f" src="$repo/.config/ghostty/$f"
+    if [[ ( -e "$dest" || -L "$dest" ) && ! ( -L "$dest" && "$(readlink "$dest")" == "$src" ) && ( -e "$dest.bak" || -L "$dest.bak" ) ]]; then
+      echo "Ghostty: $dest.bak already exists; move it aside before installing." >&2
+      problem=true
+    fi
+  done
+  dest="$HOME/.byobu/.tmux.conf" src="$repo/.byobu/.tmux.conf"
+  if [[ ( -e "$dest" || -L "$dest" ) && ! ( -L "$dest" && "$(readlink "$dest")" == "$src" ) && ( -e "$dest.bak" || -L "$dest.bak" ) ]]; then
+    echo "Byobu: $dest.bak already exists; move it aside before installing." >&2
+    problem=true
+  fi
+  if $problem; then
+    if $dry_run; then echo "Terminal config conflicts must be resolved before a real install." >&2
+    else return 1; fi
+  fi
+}
+check_terminal_configs
+link .config/ghostty/config
+link .config/ghostty/start
 while IFS= read -r f; do
   skip=false
   # Tests belong in the repository, not in the home folder.

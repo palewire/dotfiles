@@ -1,4 +1,4 @@
-.PHONY: help bootstrap install update dry-run pull-settings brew deployment-tools doctor test lint scan-history secrets rotate
+.PHONY: help bootstrap install update dry-run pull-settings brew deployment-tools doctor test test-terminal-real lint scan-history secrets rotate
 
 help: ## Show this list
 	@rg -N '^[a-z-]+:.*##' $(MAKEFILE_LIST) 2>/dev/null || grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST)
@@ -39,6 +39,10 @@ test: ## Run setup safety tests
 	./tests/test-setup.sh
 	./tests/test-agent-cli.sh
 	./tests/test-deployment-tools.sh
+	bash ./tests/test-terminal.sh
+
+test-terminal-real: ## Exercise real Byobu with TEST_REAL_OMZ set to an oh-my-zsh checkout
+	python3 ./tests/test-terminal-real.py
 
 lint: ## Scan for secrets, check shell scripts and check .zshrc syntax
 	uvx pre-commit run --all-files

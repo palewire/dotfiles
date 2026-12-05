@@ -11,11 +11,17 @@ scratch="$repo/tests/.setup-test-$$"
 mkdir "$scratch"
 trap 'rm -rf "$scratch"' EXIT
 export HOME="$scratch/home" GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+unset XDG_CONFIG_HOME
 mkdir -p "$HOME" "$scratch/main" "$scratch/bin"
 git -C "$repo" archive HEAD | tar -xf - -C "$scratch/main"
 for f in install.sh bootstrap.sh agent-cli.sh deployment-tools.sh check-worktree.sh doctor.sh secrets.sh Makefile; do
   cp "$repo/$f" "$scratch/main/$f"
 done
+mkdir -p "$scratch/main/.config/ghostty"
+cp "$repo/.config/ghostty/config" "$repo/.config/ghostty/start" "$scratch/main/.config/ghostty/"
+cp "$repo/.zshrc" "$scratch/main/.zshrc"
+cp "$repo/.byobu/profile.tmux" "$scratch/main/.byobu/profile.tmux"
+cp "$repo/.byobu/.tmux.conf" "$scratch/main/.byobu/.tmux.conf"
 chmod +x "$scratch/main/"*.sh
 git -C "$scratch/main" init -q
 git -C "$scratch/main" add -f .
@@ -75,8 +81,45 @@ fi
 # A normal checkout can install into the isolated home. Its Git config must
 # remain a private file, and setup utilities must not be linked as dotfiles.
 rm "$HOME/.zshrc.local"
+# Pretend to be macOS on either test platform. An existing native file must
+# stop installation before any links or backups are changed.
+printf '#!/bin/sh\nprintf "Darwin\\n"\n' > "$scratch/bin/uname"
+chmod +x "$scratch/bin/uname"
+native="$HOME/Library/Application Support/com.mitchellh.ghostty"
+mkdir -p "$native"
+for name in config config.ghostty; do
+  printf 'original\n' > "$native/$name"
+  if "$scratch/main/install.sh" >"$scratch/out" 2>&1; then fail "native Ghostty config was ignored"; fi
+  assert_contains "$scratch/out" "macOS reads it after"
+  [[ "$(cat "$native/$name")" == original && ! -e "$HOME/.zshrc" ]] || fail "native conflict changed home"
+  rm "$native/$name"
+done
+mkdir -p "$HOME/.config/ghostty"
+if XDG_CONFIG_HOME="$HOME/other-config" "$scratch/main/install.sh" >"$scratch/out" 2>&1; then fail "custom XDG path was ignored"; fi
+assert_contains "$scratch/out" "XDG_CONFIG_HOME"
+printf 'original\n' > "$HOME/.config/ghostty/config.ghostty"
+if "$scratch/main/install.sh" >"$scratch/out" 2>&1; then fail "second XDG config was ignored"; fi
+rm "$HOME/.config/ghostty/config.ghostty"
+printf 'original\n' > "$HOME/.config/ghostty/config"
+printf 'older backup\n' > "$HOME/.config/ghostty/config.bak"
+if "$scratch/main/install.sh" >"$scratch/out" 2>&1; then fail "Ghostty backup would be overwritten"; fi
+[[ "$(cat "$HOME/.config/ghostty/config.bak")" == "older backup" ]] || fail "backup changed"
+rm "$HOME/.config/ghostty/config.bak"
+mkdir -p "$HOME/.byobu"
+printf 'original byobu\n' > "$HOME/.byobu/.tmux.conf"
+printf 'older byobu backup\n' > "$HOME/.byobu/.tmux.conf.bak"
+if "$scratch/main/install.sh" >"$scratch/out" 2>&1; then fail "Byobu backup would be overwritten"; fi
+[[ "$(cat "$HOME/.byobu/.tmux.conf.bak")" == "older byobu backup" ]] || fail "Byobu backup changed"
+rm "$HOME/.byobu/.tmux.conf.bak"
 "$scratch/main/install.sh" >"$scratch/out" 2>&1 || fail "normal checkout install failed"
 [[ "$(readlink "$HOME/.zshrc")" == "$scratch/main/.zshrc" ]] || fail "normal checkout did not link"
+[[ "$(readlink "$HOME/.config/ghostty/config")" == "$scratch/main/.config/ghostty/config" ]] || fail "Ghostty config was not linked"
+[[ "$(cat "$HOME/.config/ghostty/config.bak")" == original ]] || fail "Ghostty original was not preserved"
+[[ "$(readlink "$HOME/.config/ghostty/start")" == "$scratch/main/.config/ghostty/start" ]] || fail "Ghostty startup was not linked"
+[[ "$(readlink "$HOME/.byobu/.tmux.conf")" == "$scratch/main/.byobu/.tmux.conf" ]] || fail "Byobu shell config was not linked"
+[[ "$(cat "$HOME/.byobu/.tmux.conf.bak")" == "original byobu" ]] || fail "Byobu original was not preserved"
+"$scratch/main/install.sh" >"$scratch/out" 2>&1 || fail "repeat install failed"
+[[ "$(cat "$HOME/.config/ghostty/config.bak")" == original ]] || fail "repeat install changed backup"
 [[ -f "$HOME/.gitconfig" && ! -L "$HOME/.gitconfig" ]] || fail "private git config was not created"
 [[ ! -e "$HOME/doctor.sh" && ! -e "$HOME/check-worktree.sh" && ! -e "$HOME/agent-cli.sh" && ! -e "$HOME/deployment-tools.sh" ]] || fail "utility scripts were linked"
 

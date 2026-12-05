@@ -100,11 +100,23 @@ unset _brew
 # Must be on fpath before oh-my-zsh runs compinit.
 fpath=("$HOME/.zsh/completions" $fpath)
 
-source $ZSH/oh-my-zsh.sh
+if [[ -r $ZSH/oh-my-zsh.sh ]]; then
+  source $ZSH/oh-my-zsh.sh
+else
+  print -u2 "oh-my-zsh is missing; zsh will continue without it. Run ./bootstrap.sh to install it."
+fi
+
+# Ghostty launches Byobu rather than zsh, so its automatic injection cannot
+# reach these shells. Source its integration here when its files are available.
+if [[ -z ${SSH_CONNECTION:-} && -n ${GHOSTTY_RESOURCES_DIR:-} && -r $GHOSTTY_RESOURCES_DIR/shell-integration/zsh/ghostty-integration ]]; then
+  source "$GHOSTTY_RESOURCES_DIR/shell-integration/zsh/ghostty-integration"
+fi
 
 # `fly` is the same binary as `flyctl`; reuse its completion.
-(( $+functions[_flyctl] )) || autoload -Uz _flyctl 2>/dev/null
-compdef _flyctl fly
+if (( $+functions[compdef] )); then
+  (( $+functions[_flyctl] )) || autoload -Uz _flyctl 2>/dev/null
+  compdef _flyctl fly
+fi
 
 # Regenerate saved completion files after upgrading the tools.
 update-completions() {
@@ -210,7 +222,7 @@ fi
 
 # uv tab completion, saved to a file instead of regenerated on every terminal
 # (about 100 ms). oh-my-zsh loads this folder; it is rebuilt when uv is upgraded.
-if command -v uv >/dev/null; then
+if [[ -n ${ZSH_CACHE_DIR:-} ]] && command -v uv >/dev/null; then
   _uv_completion="$ZSH_CACHE_DIR/completions/_uv"
   if [[ ! -s $_uv_completion || $commands[uv] -nt $_uv_completion ]]; then
     uv generate-shell-completion zsh > $_uv_completion
@@ -220,7 +232,7 @@ fi
 
 # pnpm tab completion, saved to a file the same way. Built once; if pnpm's
 # completion ever looks out of date, delete the file and open a new terminal.
-if command -v pnpm >/dev/null && [[ ! -s $ZSH_CACHE_DIR/completions/_pnpm ]]; then
+if [[ -n ${ZSH_CACHE_DIR:-} ]] && command -v pnpm >/dev/null && [[ ! -s $ZSH_CACHE_DIR/completions/_pnpm ]]; then
   pnpm completion zsh > $ZSH_CACHE_DIR/completions/_pnpm 2>/dev/null
 fi
 
