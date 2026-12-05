@@ -31,7 +31,7 @@ I don't want to run git worktree commands myself. When work needs a separate che
 - For each separate task, make a new branch off an up-to-date `main`, create a worktree for it, and run the repository's setup (for example `make bootstrap`) before starting.
 - Do the work in a background subagent in that worktree, on a faster model. Start a full separate session in its own Ghostty tab or split only if I ask for one.
 
-My terminal is Ghostty. Don't set up or suggest tmux, Byobu or similar tools, because they interfere with Claude Code's fullscreen display. Use Ghostty's own tabs and splits instead, and use `claude --continue` or `claude --resume` to pick up earlier sessions.
+My terminal is Ghostty, which starts Byobu automatically on macOS and Ubuntu. Use its existing status bar and windows. Start separate Ghostty tabs or splits only if I ask, and use `claude --continue` or `claude --resume` to pick up earlier sessions.
 - Limit how many worktrees you have at once so we don't run out system resources.
 - Run anything that publishes or writes to shared cloud storage or dispatches shared workflows one at a time, never in parallel.
 - Report each worktree you create or remove, in plain language.

@@ -39,6 +39,13 @@ else
   for p in "${pkgs[@]}"; do dpkg -s "$p" >/dev/null 2>&1 || missing+=("$p"); done
   if ((${#missing[@]})); then run sudo apt-get install -y "${missing[@]}"
   else echo "All apt packages already installed."; fi
+  if dpkg -s fonts-ibm-plex >/dev/null 2>&1; then
+    echo "IBM Plex fonts already installed."
+  elif apt-cache show fonts-ibm-plex >/dev/null 2>&1; then
+    run sudo apt-get install -y fonts-ibm-plex
+  else
+    echo "IBM Plex fonts unavailable in apt; enable Ubuntu's multiverse repository or install the font manually (see README)." >&2
+  fi
 fi
 
 step "Homebrew"
@@ -88,3 +95,6 @@ echo "  3. Sign in to GitHub:              gh auth login"
 echo "  3b. Sign in to the coding-agent CLIs when ready (see README); setup does not sign in."
 echo "  4. Import your GPG key so signed commits work"
 echo "  5. Turn on the commit checks:      cd $repo && uvx pre-commit install"
+if [[ $os == linux ]]; then
+  echo "  6. Install Ghostty separately; see the Ubuntu instructions in README.md."
+fi

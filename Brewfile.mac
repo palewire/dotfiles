@@ -4,6 +4,7 @@
 
 # Needed for work commit signing (see "Work settings" in the README)
 brew "smimesign"
+brew "byobu"
 
 cask "1password"
 cask "1password-cli"

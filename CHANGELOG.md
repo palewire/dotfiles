@@ -14,6 +14,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Ghostty starts Byobu on macOS and Ubuntu, with shared IBM Plex Mono settings and login zsh windows. Installation checks for conflicting Ghostty configs before linking.
 - The Claude Code gateway example now uses a placeholder; set your company gateway address in `~/.zshrc.local`.
 - Turned the new Mac setup notes into a checklist that covers work backups, company access, private credentials and verifying the new Mac before retiring the old one.
 - uv no longer inherits a project `.env` setting from zsh; README and agent instructions document explicit, safer use in trusted worktrees.
@@ -21,7 +22,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Installation no longer exposes private Claude settings in command arguments.
 - Homebrew's Fly CLI takes precedence over an older standalone copy in new zsh shells.
+- Byobu's first window now starts a login zsh, just like later windows.
 - fnm's Node now takes precedence over Homebrew's Node in new zsh shells.
 - `.aws/config` sets a default region of us-west-2, so plain `aws` commands work without a profile.
 - fnm is the standard Node version manager again, on every machine. It is back in the `Brewfile`, `.zshrc` loads it, and nvm is gone. Ruby now comes from mise (Node stays with fnm), replacing rbenv. `mise` is in the `Brewfile` and `.zshrc` activates it.

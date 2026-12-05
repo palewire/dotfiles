@@ -11,11 +11,17 @@ scratch="$repo/tests/.setup-test-$$"
 mkdir "$scratch"
 trap 'rm -rf "$scratch"' EXIT
 export HOME="$scratch/home" GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+unset XDG_CONFIG_HOME
 mkdir -p "$HOME" "$scratch/main" "$scratch/bin"
 git -C "$repo" archive HEAD | tar -xf - -C "$scratch/main"
 for f in install.sh bootstrap.sh agent-cli.sh deployment-tools.sh check-worktree.sh doctor.sh secrets.sh Makefile; do
   cp "$repo/$f" "$scratch/main/$f"
 done
+mkdir -p "$scratch/main/.config/ghostty"
+cp "$repo/.config/ghostty/config" "$repo/.config/ghostty/start" "$scratch/main/.config/ghostty/"
+cp "$repo/.zshrc" "$scratch/main/.zshrc"
+cp "$repo/.byobu/profile.tmux" "$scratch/main/.byobu/profile.tmux"
+cp "$repo/.byobu/.tmux.conf" "$scratch/main/.byobu/.tmux.conf"
 chmod +x "$scratch/main/"*.sh
 git -C "$scratch/main" init -q
 git -C "$scratch/main" add -f .
@@ -75,10 +81,141 @@ fi
 # A normal checkout can install into the isolated home. Its Git config must
 # remain a private file, and setup utilities must not be linked as dotfiles.
 rm "$HOME/.zshrc.local"
+# Pretend to be macOS on either test platform. An existing native file must
+# stop installation before any links or backups are changed.
+printf '#!/bin/sh\nprintf "Darwin\\n"\n' > "$scratch/bin/uname"
+chmod +x "$scratch/bin/uname"
+native="$HOME/Library/Application Support/com.mitchellh.ghostty"
+mkdir -p "$native"
+for name in config config.ghostty; do
+  printf 'original\n' > "$native/$name"
+  if "$scratch/main/install.sh" >"$scratch/out" 2>&1; then fail "native Ghostty config was ignored"; fi
+  assert_contains "$scratch/out" "macOS reads it after"
+  [[ "$(cat "$native/$name")" == original && ! -e "$HOME/.zshrc" ]] || fail "native conflict changed home"
+  rm "$native/$name"
+done
+mkdir -p "$HOME/.config/ghostty"
+if XDG_CONFIG_HOME="$HOME/other-config" "$scratch/main/install.sh" >"$scratch/out" 2>&1; then fail "custom XDG path was ignored"; fi
+assert_contains "$scratch/out" "XDG_CONFIG_HOME"
+printf 'original\n' > "$HOME/.config/ghostty/config.ghostty"
+if "$scratch/main/install.sh" >"$scratch/out" 2>&1; then fail "second XDG config was ignored"; fi
+rm "$HOME/.config/ghostty/config.ghostty"
+printf 'original\n' > "$HOME/.config/ghostty/config"
+printf 'older backup\n' > "$HOME/.config/ghostty/config.bak"
+if "$scratch/main/install.sh" >"$scratch/out" 2>&1; then fail "Ghostty backup would be overwritten"; fi
+[[ "$(cat "$HOME/.config/ghostty/config.bak")" == "older backup" ]] || fail "backup changed"
+rm "$HOME/.config/ghostty/config.bak"
+mkdir -p "$HOME/.byobu"
+printf 'original byobu\n' > "$HOME/.byobu/.tmux.conf"
+printf 'older byobu backup\n' > "$HOME/.byobu/.tmux.conf.bak"
+if "$scratch/main/install.sh" >"$scratch/out" 2>&1; then fail "Byobu backup would be overwritten"; fi
+[[ "$(cat "$HOME/.byobu/.tmux.conf.bak")" == "older byobu backup" ]] || fail "Byobu backup changed"
+rm "$HOME/.byobu/.tmux.conf.bak"
 "$scratch/main/install.sh" >"$scratch/out" 2>&1 || fail "normal checkout install failed"
 [[ "$(readlink "$HOME/.zshrc")" == "$scratch/main/.zshrc" ]] || fail "normal checkout did not link"
+[[ "$(readlink "$HOME/.config/ghostty/config")" == "$scratch/main/.config/ghostty/config" ]] || fail "Ghostty config was not linked"
+[[ "$(cat "$HOME/.config/ghostty/config.bak")" == original ]] || fail "Ghostty original was not preserved"
+[[ "$(readlink "$HOME/.config/ghostty/start")" == "$scratch/main/.config/ghostty/start" ]] || fail "Ghostty startup was not linked"
+[[ "$(readlink "$HOME/.byobu/.tmux.conf")" == "$scratch/main/.byobu/.tmux.conf" ]] || fail "Byobu shell config was not linked"
+[[ "$(cat "$HOME/.byobu/.tmux.conf.bak")" == "original byobu" ]] || fail "Byobu original was not preserved"
+"$scratch/main/install.sh" >"$scratch/out" 2>&1 || fail "repeat install failed"
+[[ "$(cat "$HOME/.config/ghostty/config.bak")" == original ]] || fail "repeat install changed backup"
 [[ -f "$HOME/.gitconfig" && ! -L "$HOME/.gitconfig" ]] || fail "private git config was not created"
 [[ ! -e "$HOME/doctor.sh" && ! -e "$HOME/check-worktree.sh" && ! -e "$HOME/agent-cli.sh" && ! -e "$HOME/deployment-tools.sh" ]] || fail "utility scripts were linked"
+
+# Run the CI install step with an inherited XDG path outside its new home.
+# Replace only its home creation with a directory inside this test's scratch.
+mkdir "$scratch/ci-home"
+if ! awk '
+  $0 == "      - name: Install into a throwaway home folder" { found = 1; next }
+  found && /^      - name:/ { exit }
+  found && /^        run: \|/ { next }
+  found && /^          / {
+    sub(/^          /, "")
+    if ($0 == "export HOME=\"$(mktemp -d)\"") $0 = "export HOME=\"$CI_TEST_HOME\""
+    print
+  }
+  END { if (!found) exit 1 }
+' "$repo/.github/workflows/check.yml" | (
+  cd "$scratch/main"
+  HOME="$scratch/inherited-home" XDG_CONFIG_HOME="$scratch/inherited-xdg" \
+    CI_TEST_HOME="$scratch/ci-home" bash -eo pipefail
+) >"$scratch/out" 2>&1; then
+  cat "$scratch/out" >&2
+  fail "CI install step failed with an inherited XDG_CONFIG_HOME"
+fi
+
+# Inspect jq's arguments without recording them. The sample values contain a
+# marker, equals signs and trailing newlines; no real private file is read.
+real_jq="$(command -v jq)"
+{
+  printf '#!/usr/bin/env bash\n'
+  printf 'calls=%q\nleak=%q\nreal_jq=%q\n' "$scratch/jq-calls" "$scratch/jq-leak" "$real_jq"
+  cat <<'EOF'
+printf 'called\n' >> "$calls"
+for arg in "$@"; do
+  case "$arg" in
+    *synthetic-private-marker*|*second-synthetic-marker*) printf 'found\n' > "$leak" ;;
+  esac
+done
+exec "$real_jq" "$@"
+EOF
+} > "$scratch/bin/jq"
+chmod +x "$scratch/bin/jq"
+cat > "$HOME/.zshrc.local" <<'EOF'
+ANTHROPIC_MULTI=$'synthetic-private-marker=one\nline=two\n\n'
+ANTHROPIC_EMPTY=''
+export ANTHROPIC_EXPORTED='second-synthetic-marker=exported'
+EOF
+export ANTHROPIC_INHERITED=ignored
+"$scratch/main/install.sh" >"$scratch/out" 2>&1 || fail "install with private fixture failed"
+python3 - "$HOME/.claude/settings.json" "$scratch/main/.claude/settings.json" "$HOME" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1]) as file:
+    actual = json.load(file)
+with open(sys.argv[2]) as file:
+    expected = json.loads(file.read().replace("__HOME__", sys.argv[3]))
+expected["env"] = {
+    "ANTHROPIC_MULTI": "synthetic-private-marker=one\nline=two\n\n",
+    "ANTHROPIC_EMPTY": "",
+    "ANTHROPIC_EXPORTED": "second-synthetic-marker=exported",
+}
+assert actual == expected
+PY
+[[ -s "$scratch/jq-calls" && ! -e "$scratch/jq-leak" ]] || fail "private fixture appeared in jq arguments"
+assert_absent "$scratch/out" "synthetic-private-marker"
+assert_absent "$scratch/out" "second-synthetic-marker"
+
+# If the local file has no matching values, retain the live env object.
+printf 'UNRELATED_SETTING=present\n' > "$HOME/.zshrc.local"
+python3 - "$HOME/.claude/settings.json" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1]) as file:
+    settings = json.load(file)
+settings["env"] = {"OTHER": "synthetic-private-marker=fallback\nnext", "nested": [1, True]}
+with open(sys.argv[1], "w") as file:
+    json.dump(settings, file)
+PY
+"$scratch/main/install.sh" >"$scratch/out" 2>&1 || fail "install with existing env failed"
+assert_contains "$scratch/out" "keeping the env block"
+python3 - "$HOME/.claude/settings.json" "$scratch/main/.claude/settings.json" "$HOME" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1]) as file:
+    actual = json.load(file)
+with open(sys.argv[2]) as file:
+    expected = json.loads(file.read().replace("__HOME__", sys.argv[3]))
+expected["env"] = {"OTHER": "synthetic-private-marker=fallback\nnext", "nested": [1, True]}
+assert actual == expected
+PY
+[[ ! -e "$scratch/jq-leak" ]] || fail "existing env appeared in jq arguments"
+assert_absent "$scratch/out" "synthetic-private-marker"
+unset ANTHROPIC_INHERITED
 
 # Replace tools and Git settings with predictable stand-ins. They emit a fake
 # private value so the tests can detect accidental disclosure, and uname lets

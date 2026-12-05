@@ -1,0 +1,26 @@
+#!/bin/sh
+# Ghostty starts this for each surface. Avoid nesting inside tmux or screen.
+if [ -z "${TMUX:-}" ] && [ -z "${STY:-}" ] && [ -z "${SSH_CONNECTION:-}" ]; then
+  # A GUI-launched Ghostty may not inherit Homebrew's PATH.
+  if ! command -v byobu-tmux >/dev/null 2>&1; then
+    for dir in /opt/homebrew/bin /usr/local/bin /home/linuxbrew/.linuxbrew/bin; do
+      if [ -x "$dir/byobu-tmux" ]; then PATH="$dir:$PATH"; export PATH; break; fi
+    done
+  fi
+  if [ ! -x /bin/zsh ]; then
+    printf '%s\n' 'Ghostty: zsh is missing; starting a fallback shell instead.' >&2
+  elif ! command -v byobu-tmux >/dev/null 2>&1; then
+    printf '%s\n' 'Ghostty: Byobu is missing; install it to enable the status bar and windows.' >&2
+  else
+    [ -r "$HOME/.oh-my-zsh/oh-my-zsh.sh" ] || printf '%s\n' 'Ghostty: oh-my-zsh is missing; zsh will still start.' >&2
+    SHELL=/bin/zsh
+    export SHELL
+    if byobu-tmux; then exit 0; fi
+    printf '%s\n' 'Ghostty: Byobu failed; starting a shell instead.' >&2
+  fi
+fi
+
+# Prefer zsh and its login files. If it is unavailable, keep a terminal usable.
+if [ -x /bin/zsh ]; then exec /bin/zsh -l; fi
+if [ -n "${SHELL:-}" ] && [ -x "$SHELL" ]; then exec "$SHELL" -l; fi
+exec /bin/sh -l

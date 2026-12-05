@@ -48,16 +48,18 @@ jobs:
       - name: Install into a throwaway home folder
         run: |
           export HOME="$(mktemp -d)"
+          export XDG_CONFIG_HOME="$HOME/.config"
           ./install.sh --dry-run
           ./install.sh
           test -L "$HOME/.zshrc"
           test -L "$HOME/.claude/CLAUDE.md"
           jq -e . "$HOME/.claude/settings.json" > /dev/null
           ! grep -q __HOME__ "$HOME/.claude/settings.json"
-          ./install.sh | grep -q "already linked"
+          ./install.sh | grep "already linked" > /dev/null
       - name: Rotate a private value in a throwaway home folder
         run: |
           export HOME="$(mktemp -d)"
+          export XDG_CONFIG_HOME="$HOME/.config"
           echo "dummy-value" | ./secrets.sh set TEST_TOKEN
           ./secrets.sh list | grep -q "0 days old"
           grep -q "^export TEST_TOKEN=" "$HOME/.zshrc.local"
