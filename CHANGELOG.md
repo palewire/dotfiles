@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - Group internal setup helpers under `scripts/`; keep user-facing setup commands at the repo root.
+- Document the one-time pull-before-update sequence when upgrading to the new helper paths.
 
 ## [2.0.0] - 2026-12-05
 

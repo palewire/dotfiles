@@ -20,6 +20,15 @@ Run `make doctor` for a read-only, local check of representative tools, Git sign
 
 `make update` pulls the latest repo, updates the tools and agent CLIs, relinks the files and shows which private values are due for rotation.
 
+For the one-time update that moves internal helpers into `scripts/`, pull the change before running the update target:
+
+```sh
+git pull --ff-only
+make update
+```
+
+The old `make update` reads its current Makefile, pulls the new files, then tries to run helpers from their old paths and stops. If you already saw an error that an old helper path could not be found, the pull likely succeeded; run `make update` again in that checkout to finish. If the pull itself failed, resolve that first, then run the two commands above.
+
 Bootstrap installs the latest LTS Node with fnm for the deployment CLIs. To make that version the default, run `fnm default lts-latest`, then open a new zsh shell. Its `node` should come from fnm, even if Homebrew also has Node installed. Project version files can select a different Node version.
 
 ### Deployment tools
