@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+scratch="$repo/tests/.deployment-test-$$"
+trap 'rm -rf "$scratch"' EXIT
+mkdir -p "$scratch/repo" "$scratch/bin" "$scratch/home"
+cp "$repo/deployment-tools.sh" "$repo/check-worktree.sh" "$scratch/repo/"
+export HOME="$scratch/home" GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+git -C "$scratch/repo" init -q
+export PATH="$scratch/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+export TEST_CALLS="$scratch/calls" TEST_OS=Darwin TEST_PREFIX="$scratch"
+
+cat > "$scratch/bin/brew" <<'EOF'
+#!/bin/sh
+[ "$*" = "--prefix pnpm" ] || exit 1
+echo "$TEST_PREFIX"
+EOF
+cat > "$scratch/bin/uname" <<'EOF'
+#!/bin/sh
+echo "$TEST_OS"
+EOF
+cat > "$scratch/bin/fnm" <<'EOF'
+#!/bin/sh
+printf 'fnm %s\n' "$*" >> "$TEST_CALLS"
+[ "$FNM_COREPACK_ENABLED" = false ] || exit 1
+case "$1" in
+  install) [ "${FAIL_INSTALL:-}" != yes ] ;;
+  exec)
+    [ "$2" = "--using=lts-latest" ] || exit 1
+    shift 2
+    "$@" ;;
+  *) exit 1 ;;
+esac
+EOF
+cat > "$scratch/bin/pnpm" <<'EOF'
+#!/bin/sh
+printf 'pnpm %s\n' "$*" >> "$TEST_CALLS"
+printf 'home %s\n' "$PNPM_HOME" >> "$TEST_CALLS"
+case ":$PATH:" in *":$PNPM_HOME:"*) ;; *) exit 1 ;; esac
+[ -d "$PNPM_HOME" ] || exit 1
+[ "${FAIL_PNPM:-}" != yes ]
+EOF
+chmod +x "$scratch/bin/"* "$scratch/repo/"*.sh
+fail() { echo "FAIL: $*" >&2; exit 1; }
+
+"$scratch/repo/deployment-tools.sh" --dry-run > "$scratch/out"
+[[ ! -e "$TEST_CALLS" && ! -d "$HOME/Library" ]] || fail "dry run changed home or ran tools"
+for TEST_OS in Darwin Linux; do
+  export TEST_OS
+  : > "$TEST_CALLS"
+  "$scratch/repo/deployment-tools.sh" > "$scratch/out" || fail "$TEST_OS install"
+  if [[ "$TEST_OS" == Darwin ]]; then expected="$HOME/Library/pnpm"; else expected="$HOME/.local/share/pnpm"; fi
+  grep -qFx "home $expected" "$TEST_CALLS" || fail "$TEST_OS pnpm home"
+  grep -qFx "fnm install --lts" "$TEST_CALLS" || fail "Node install missing"
+  grep -qFx "pnpm --config.engine-strict=true add --global cf@latest vercel@latest" "$TEST_CALLS" || fail "package selection"
+done
+
+: > "$TEST_CALLS"
+if FAIL_INSTALL=yes "$scratch/repo/deployment-tools.sh" > "$scratch/out" 2>&1; then fail "Node failure ignored"; fi
+! grep -q '^pnpm ' "$TEST_CALLS" || fail "pnpm ran after Node failure"
+grep -q 'check the network' "$scratch/out" || fail "Node failure lacks guidance"
+if FAIL_PNPM=yes "$scratch/repo/deployment-tools.sh" > "$scratch/out" 2>&1; then fail "pnpm failure ignored"; fi
+grep -q 'check Node requirements and the network' "$scratch/out" || fail "pnpm failure lacks guidance"
+if TEST_OS=Other "$scratch/repo/deployment-tools.sh" > "$scratch/out" 2>&1; then fail "unsupported OS accepted"; fi
+grep -q 'Only macOS and Ubuntu' "$scratch/out" || fail "unsupported OS lacks guidance"
+rm "$scratch/bin/pnpm"
+if "$scratch/repo/deployment-tools.sh" > "$scratch/out" 2>&1; then fail "missing pnpm ignored"; fi
+grep -q "pnpm is missing" "$scratch/out" || fail "missing pnpm lacks guidance"
+echo "Deployment tool installation tests passed."

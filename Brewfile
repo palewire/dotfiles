@@ -38,6 +38,7 @@ brew "typescript-language-server"
 
 # Other everyday tools
 brew "awscli"
+brew "flyctl"
 brew "htop"
 brew "tree"
 brew "wget"

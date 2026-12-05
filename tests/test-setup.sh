@@ -13,7 +13,7 @@ trap 'rm -rf "$scratch"' EXIT
 export HOME="$scratch/home" GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
 mkdir -p "$HOME" "$scratch/main" "$scratch/bin"
 git -C "$repo" archive HEAD | tar -xf - -C "$scratch/main"
-for f in install.sh bootstrap.sh agent-cli.sh check-worktree.sh doctor.sh secrets.sh Makefile; do
+for f in install.sh bootstrap.sh agent-cli.sh deployment-tools.sh check-worktree.sh doctor.sh secrets.sh Makefile; do
   cp "$repo/$f" "$scratch/main/$f"
 done
 chmod +x "$scratch/main/"*.sh
@@ -44,7 +44,7 @@ printf 'touch "%s"\n' "$scratch/sourced" > "$HOME/.zshrc.local"
 # Linked worktrees must refuse every operation that could relink the live home,
 # including a Git environment override and secret rotation that calls install.
 # Check that the refusal happens before package commands or home changes.
-for cmd in install bootstrap; do
+for cmd in install bootstrap deployment-tools; do
   if "$scratch/linked/$cmd.sh" >"$scratch/out" 2>&1; then fail "$cmd accepted a worktree"; fi
   assert_contains "$scratch/out" "Refusing"
 done
@@ -78,7 +78,7 @@ rm "$HOME/.zshrc.local"
 "$scratch/main/install.sh" >"$scratch/out" 2>&1 || fail "normal checkout install failed"
 [[ "$(readlink "$HOME/.zshrc")" == "$scratch/main/.zshrc" ]] || fail "normal checkout did not link"
 [[ -f "$HOME/.gitconfig" && ! -L "$HOME/.gitconfig" ]] || fail "private git config was not created"
-[[ ! -e "$HOME/doctor.sh" && ! -e "$HOME/check-worktree.sh" && ! -e "$HOME/agent-cli.sh" ]] || fail "utility scripts were linked"
+[[ ! -e "$HOME/doctor.sh" && ! -e "$HOME/check-worktree.sh" && ! -e "$HOME/agent-cli.sh" && ! -e "$HOME/deployment-tools.sh" ]] || fail "utility scripts were linked"
 
 # Replace tools and Git settings with predictable stand-ins. They emit a fake
 # private value so the tests can detect accidental disclosure, and uname lets

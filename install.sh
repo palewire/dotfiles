@@ -14,7 +14,7 @@ settings=".claude/settings.json"
 local_file="$HOME/.zshrc.local"
 
 # Tracked files that are not linked into the home folder.
-SKIP=(README.md LICENSE CHANGELOG.md RELEASING.md AGENTS.md install.sh bootstrap.sh agent-cli.sh secrets.sh check-worktree.sh doctor.sh Makefile Brewfile Brewfile.mac .gitconfig .pre-commit-config.yaml .github/workflows/check.yml "$settings")
+SKIP=(README.md LICENSE CHANGELOG.md RELEASING.md AGENTS.md install.sh bootstrap.sh agent-cli.sh deployment-tools.sh secrets.sh check-worktree.sh doctor.sh Makefile Brewfile Brewfile.mac .gitconfig .pre-commit-config.yaml .github/workflows/check.yml "$settings")
 # Files that only make sense on Linux (a Mac skips them).
 [[ "$(uname -s)" == "Linux" ]] || SKIP+=(.xbindkeysrc)
 
