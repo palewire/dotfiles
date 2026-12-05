@@ -102,6 +102,21 @@ ANTHROPIC_AUTH_TOKEN=...
 
 `install.sh` copies the `ANTHROPIC_*` lines into the `env` block of `~/.claude/settings.json`. Keep the file private with `chmod 600 ~/.zshrc.local`.
 
+### Project `.env` files, uv and agents
+
+This zsh configuration does not set `UV_ENV_FILE` automatically. This avoids silently loading a project file into every uv command and passing that setting to child processes. Ghostty starts an interactive zsh, whose exported variables are inherited by commands and agents started from that shell; agents started another way may have a different environment. Restart an existing shell after updating these dotfiles, since it may still have an older exported `UV_ENV_FILE`.
+
+This repo ignores `.env` and `.env.*` files except `.env.example`; other projects should ignore their private files too. Ignored files do not appear in new Git worktrees. Create a file only in a worktree you trust, and do not copy credentials into agent worktrees automatically. For a command that should use a trusted project's file, run uv with an explicit path:
+
+```sh
+cd /path/to/trusted/project
+env -u UV_ENV_FILE uv run --env-file "$PWD/.env" -- python app.py
+```
+
+Use the project's absolute `.env` path when running from a nested directory or with `uv --directory`. uv reports an error if the requested file is missing. The file is passed to that command; it is not loaded into the shell. Do not `source` it as shell code. Values already exported in the process take precedence over values in the file. An absolute path selects which file uv reads, but does not restrict the command's access to other files.
+
+Agents should use synthetic values for tests and treat inherited variables as private. They must not inspect or print a real `.env`. Copying or linking one into a trusted worktree requires your explicit approval; only authorize use of real credentials when necessary.
+
 ### Rotating a key
 
 - `make secrets` lists each private value with the date it was last changed and flags any older than 90 days. It never shows the values.

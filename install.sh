@@ -107,6 +107,8 @@ fi
 cd "$repo"
 while IFS= read -r f; do
   skip=false
+  # Tests belong in the repository, not in the home folder.
+  [[ "$f" == tests/* ]] && skip=true
   for s in "${SKIP[@]}"; do [[ "$f" == "$s" ]] && skip=true; done
   $skip || link "$f"
 done < <(git ls-files)

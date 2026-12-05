@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - Turned the new Mac setup notes into a checklist that covers work backups, company access, private credentials and verifying the new Mac before retiring the old one.
+- uv no longer inherits a project `.env` setting from zsh; README and agent instructions document explicit, safer use in trusted worktrees.
 
 ### Fixed
 

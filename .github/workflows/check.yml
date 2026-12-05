@@ -19,6 +19,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - uses: astral-sh/setup-uv@v6
       - name: Install zsh and jq (Ubuntu)
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y zsh jq
@@ -40,6 +41,8 @@ jobs:
         run: zsh -n .zshrc
       - name: Check Node selection in zsh
         run: bash .github/tests/fnm-zsh.sh
+      - name: Environment handling tests
+        run: sh tests/test-env-handling.sh
       - name: Install into a throwaway home folder
         run: |
           export HOME="$(mktemp -d)"

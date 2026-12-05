@@ -165,17 +165,6 @@ export PATH="$FLYCTL_INSTALL/bin:$PATH"
 # SQL Server command-line tools (Ubuntu only)
 [[ -d /opt/mssql-tools18/bin ]] && export PATH="$PATH:/opt/mssql-tools18/bin"
 
-# uv
-# uv errors if UV_ENV_FILE points at a missing file, and has no "load it if it
-# exists" option (https://github.com/astral-sh/uv/issues/16672). So set it only
-# in folders that have a .env, and unset it everywhere else.
-_uv_env_file() {
-  if [[ -f .env ]]; then export UV_ENV_FILE=.env; else unset UV_ENV_FILE; fi
-}
-autoload -Uz add-zsh-hook
-add-zsh-hook chpwd _uv_env_file
-_uv_env_file
-
 # No beeping from the shell (tab completion, line editing).
 unsetopt BEEP
 
