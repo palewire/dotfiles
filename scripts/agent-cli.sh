@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Install or refresh the standalone coding-agent CLIs.
-# Usage: ./agent-cli.sh install|update [--dry-run]
+# Usage: ./scripts/agent-cli.sh install|update [--dry-run]
 set -euo pipefail
 
 mode=install

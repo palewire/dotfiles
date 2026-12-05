@@ -14,7 +14,7 @@ settings=".claude/settings.json"
 local_file="$HOME/.zshrc.local"
 
 # Tracked files that are not linked into the home folder.
-SKIP=(README.md LICENSE CHANGELOG.md RELEASING.md AGENTS.md install.sh bootstrap.sh agent-cli.sh deployment-tools.sh secrets.sh check-worktree.sh doctor.sh Makefile Brewfile Brewfile.mac .gitconfig .pre-commit-config.yaml .github/workflows/check.yml "$settings")
+SKIP=(README.md LICENSE CHANGELOG.md RELEASING.md AGENTS.md install.sh bootstrap.sh secrets.sh doctor.sh Makefile Brewfile Brewfile.mac .gitconfig .pre-commit-config.yaml .github/workflows/check.yml "$settings")
 SKIP+=(.config/ghostty/config .config/ghostty/start)
 # Files that only make sense on Linux (a Mac skips them).
 [[ "$(uname -s)" == "Linux" ]] || SKIP+=(.xbindkeysrc)
@@ -33,7 +33,7 @@ if $dry_run && $pull_settings; then
   echo "--dry-run cannot be combined with --pull-settings." >&2
   exit 1
 fi
-if ! $dry_run && ! $pull_settings; then "$repo/check-worktree.sh"; fi
+if ! $dry_run && ! $pull_settings; then "$repo/scripts/check-worktree.sh"; fi
 command -v jq >/dev/null || { echo "jq is needed. Install it with: brew install jq (or sudo apt install jq)" >&2; exit 1; }
 
 # Run a command, or only say what it would do when --dry-run is on.
@@ -165,6 +165,8 @@ while IFS= read -r f; do
   skip=false
   # Tests belong in the repository, not in the home folder.
   [[ "$f" == tests/* || "$f" == .github/tests/* ]] && skip=true
+  # Internal helpers are not dotfiles and must never be linked into HOME.
+  [[ "$f" == scripts/* ]] && skip=true
   for s in "${SKIP[@]}"; do [[ "$f" == "$s" ]] && skip=true; done
   $skip || link "$f"
 done < <(git ls-files)

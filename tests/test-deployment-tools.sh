@@ -6,8 +6,8 @@ set -euo pipefail
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 scratch="$repo/tests/.deployment test-$$"
 trap 'rm -rf "$scratch"' EXIT
-mkdir -p "$scratch/repo" "$scratch/bin" "$scratch/home"
-cp "$repo/deployment-tools.sh" "$repo/check-worktree.sh" "$scratch/repo/"
+mkdir -p "$scratch/repo/scripts" "$scratch/bin" "$scratch/home"
+cp "$repo/scripts/deployment-tools.sh" "$repo/scripts/check-worktree.sh" "$scratch/repo/scripts/"
 export HOME="$scratch/home" GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
 git -C "$scratch/repo" init -q
 export PATH="$scratch/bin:/usr/bin:/bin:/usr/sbin:/sbin"
@@ -52,15 +52,15 @@ if [ -n "${TEST_REAL_PNPM:-}" ]; then
 fi
 [ "${FAIL_PNPM:-}" != yes ]
 EOF
-chmod +x "$scratch/bin/"* "$scratch/repo/"*.sh
+chmod +x "$scratch/bin/"* "$scratch/repo/scripts/"*.sh
 fail() { echo "FAIL: $*" >&2; exit 1; }
 
-"$scratch/repo/deployment-tools.sh" --dry-run > "$scratch/out"
+"$scratch/repo/scripts/deployment-tools.sh" --dry-run > "$scratch/out"
 [[ ! -e "$TEST_CALLS" && ! -d "$HOME/Library" ]] || fail "dry run changed home or ran tools"
 for TEST_OS in Darwin Linux; do
   export TEST_OS
   : > "$TEST_CALLS"
-  "$scratch/repo/deployment-tools.sh" > "$scratch/out" || fail "$TEST_OS install"
+  "$scratch/repo/scripts/deployment-tools.sh" > "$scratch/out" || fail "$TEST_OS install"
   if [[ "$TEST_OS" == Darwin ]]; then expected="$HOME/Library/pnpm"; else expected="$HOME/.local/share/pnpm"; fi
   grep -qFx "home $expected" "$TEST_CALLS" || fail "$TEST_OS pnpm home"
   grep -qFx "fnm install --lts" "$TEST_CALLS" || fail "Node install missing"
@@ -69,14 +69,14 @@ for TEST_OS in Darwin Linux; do
 done
 
 : > "$TEST_CALLS"
-if FAIL_INSTALL=yes "$scratch/repo/deployment-tools.sh" > "$scratch/out" 2>&1; then fail "Node failure ignored"; fi
+if FAIL_INSTALL=yes "$scratch/repo/scripts/deployment-tools.sh" > "$scratch/out" 2>&1; then fail "Node failure ignored"; fi
 ! grep -q '^pnpm ' "$TEST_CALLS" || fail "pnpm ran after Node failure"
 grep -q 'check the network' "$scratch/out" || fail "Node failure lacks guidance"
-if FAIL_PNPM=yes "$scratch/repo/deployment-tools.sh" > "$scratch/out" 2>&1; then fail "pnpm failure ignored"; fi
+if FAIL_PNPM=yes "$scratch/repo/scripts/deployment-tools.sh" > "$scratch/out" 2>&1; then fail "pnpm failure ignored"; fi
 grep -q 'check Node requirements and the network' "$scratch/out" || fail "pnpm failure lacks guidance"
-if TEST_OS=Other "$scratch/repo/deployment-tools.sh" > "$scratch/out" 2>&1; then fail "unsupported OS accepted"; fi
+if TEST_OS=Other "$scratch/repo/scripts/deployment-tools.sh" > "$scratch/out" 2>&1; then fail "unsupported OS accepted"; fi
 grep -q 'Only macOS and Ubuntu' "$scratch/out" || fail "unsupported OS lacks guidance"
 rm "$scratch/bin/pnpm"
-if "$scratch/repo/deployment-tools.sh" > "$scratch/out" 2>&1; then fail "missing pnpm ignored"; fi
+if "$scratch/repo/scripts/deployment-tools.sh" > "$scratch/out" 2>&1; then fail "missing pnpm ignored"; fi
 grep -q "pnpm is missing" "$scratch/out" || fail "missing pnpm lacks guidance"
 echo "Deployment tool installation tests passed."

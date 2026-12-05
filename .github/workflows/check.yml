@@ -53,6 +53,7 @@ jobs:
           ./install.sh
           test -L "$HOME/.zshrc"
           test -L "$HOME/.claude/CLAUDE.md"
+          test ! -e "$HOME/scripts"
           jq -e . "$HOME/.claude/settings.json" > /dev/null
           ! grep -q __HOME__ "$HOME/.claude/settings.json"
           ./install.sh | grep "already linked" > /dev/null
