@@ -43,6 +43,15 @@ OpenAI's current ChatGPT desktop app includes a Codex mode, according to [OpenAI
 
 App sign-ins and data remain yours to manage. Setup never logs in, copies browser/app profiles, deletes apps or app data, or activates a VPN. On Mac, Homebrew can stop when an existing app conflicts with a cask or needs a manual migration; read its message and review that app yourself instead of deleting or replacing it blindly. Ubuntu apt repository files that already exist but differ from the vendor's documented entries also require manual review. Obsidian files without this setup's marker or exact launcher entry are left untouched and reported as conflicts.
 
+For the one-time update that moves internal helpers into `scripts/`, pull the change before running the update target:
+
+```sh
+git pull --ff-only
+make update
+```
+
+The old `make update` reads its current Makefile, pulls the new files, then tries to run helpers from their old paths and stops. If you already saw an error that an old helper path could not be found, the pull likely succeeded; run `make update` again in that checkout to finish. If the pull itself failed, resolve that first, then run the two commands above.
+
 Bootstrap installs the latest LTS Node with fnm for the deployment CLIs. To make that version the default, run `fnm default lts-latest`, then open a new zsh shell. Its `node` should come from fnm, even if Homebrew also has Node installed. Project version files can select a different Node version.
 
 ### Deployment tools
@@ -67,7 +76,7 @@ Sign in separately when needed with `fly auth login`, `cf auth login`, or `verce
 
 ## Coding-agent CLIs
 
-`make bootstrap` installs the official standalone versions of Claude Code, Codex CLI and Copilot CLI on macOS and Linux. These installs do not use Node or npm, so switching Node versions does not hide the commands. `make update` runs the vendors' installers again to refresh them; you can also run `./agent-cli.sh update` without updating the rest of the machine. To see the installer commands without running them, use `./agent-cli.sh install --dry-run`.
+`make bootstrap` installs the official standalone versions of Claude Code, Codex CLI and Copilot CLI on macOS and Linux. These installs do not use Node or npm, so switching Node versions does not hide the commands. `make update` runs the vendors' installers again to refresh them; you can also run `./scripts/agent-cli.sh update` without updating the rest of the machine. To see the installer commands without running them, use `./scripts/agent-cli.sh install --dry-run`.
 
 The installers download and run scripts from the vendors' official addresses: [Anthropic](https://claude.ai/install.sh), [OpenAI](https://chatgpt.com/codex/install.sh) and [GitHub](https://gh.io/copilot-install). Review those vendors' instructions and your organization's policies before installing or using an agent. Bootstrap does not sign in or start an agent session.
 
@@ -85,7 +94,8 @@ To exercise actual Byobu and tmux as well, set `TEST_REAL_OMZ` to a clean checko
 
 ## What the installer does
 
-- Links each tracked file into your home folder, using the same path it has in the repo. A new file you commit is picked up automatically.
+- Links each tracked dotfile into your home folder, using the same path it has in the repo. A new dotfile you commit is picked up automatically.
+- Keeps internal setup helpers in `scripts/` and never links that directory into your home folder.
 - Skips `.xbindkeysrc` on a Mac, because it is for Linux desktops.
 - Links Ghostty's shared config and startup script after checking for conflicting config files and existing backups.
 - Builds `~/.claude/settings.json` from `.claude/settings.json` plus the `ANTHROPIC_*` lines in `~/.zshrc.local`, filling in your home folder path.

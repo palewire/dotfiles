@@ -18,7 +18,7 @@ for arg in "$@"; do
     *) echo "Unknown option: $arg" >&2; exit 1 ;;
   esac
 done
-if ! $dry_run; then "$repo/check-worktree.sh"; fi
+if ! $dry_run; then "$repo/scripts/check-worktree.sh"; fi
 
 step() { echo; echo "==> $*"; }
 run() { if $dry_run; then echo "  would run: $*"; else "$@"; fi; }
@@ -76,11 +76,11 @@ if [[ -n $brew_bin ]]; then
 else echo "Homebrew not available (dry run), skipping."; fi
 
 step "Coding-agent CLIs"
-if $dry_run; then "$repo/agent-cli.sh" install --dry-run
-else "$repo/agent-cli.sh" install; fi
+if $dry_run; then "$repo/scripts/agent-cli.sh" install --dry-run
+else "$repo/scripts/agent-cli.sh" install; fi
 
 step "Cloudflare and Vercel command-line tools"
-if $dry_run; then "$repo/deployment-tools.sh" --dry-run; else "$repo/deployment-tools.sh"; fi
+if $dry_run; then "$repo/scripts/deployment-tools.sh" --dry-run; else "$repo/scripts/deployment-tools.sh"; fi
 
 step "Link the dotfiles and install the zsh plugins"
 if $dry_run; then "$repo/install.sh" --dry-run | sed 's/^/  /'; else "$repo/install.sh"; fi
@@ -97,8 +97,8 @@ if [[ $os == mac ]]; then
 else
   step "Desktop apps from official Ubuntu sources"
   if $dry_run; then
-    "$repo/desktop-apps.sh" install --dry-run
-  elif ! "$repo/desktop-apps.sh" install; then
+    "$repo/scripts/desktop-apps.sh" install --dry-run
+  elif ! "$repo/scripts/desktop-apps.sh" install; then
     apps_failed=true
     echo "Some Ubuntu desktop apps could not be installed. Review the messages above and rerun make desktop-apps." >&2
   fi

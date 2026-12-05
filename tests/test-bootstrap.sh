@@ -5,7 +5,7 @@ set -euo pipefail
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 scratch="$repo/tests/.bootstrap-test-$$"
 trap 'rm -rf "$scratch"' EXIT
-mkdir -p "$scratch/bin" "$scratch/home/.oh-my-zsh" "$scratch/fixture"
+mkdir -p "$scratch/bin" "$scratch/home/.oh-my-zsh" "$scratch/fixture/scripts"
 export HOME="$scratch/home" TEST_CALLS="$scratch/calls"
 export PATH="$scratch/bin:/usr/bin:/bin"
 
@@ -44,22 +44,28 @@ printf 'blocked %s\n' "$name" >> "$TEST_CALLS"
 exit 97
 EOF
 done
-for script in check-worktree agent-cli deployment-tools install; do
-  cat > "$scratch/fixture/$script.sh" <<'EOF'
+for script in check-worktree agent-cli deployment-tools; do
+  cat > "$scratch/fixture/scripts/$script.sh" <<'EOF'
 #!/bin/sh
 printf '%s' "$(basename "$0" .sh)" >> "$TEST_CALLS"
 if [ "$#" -gt 0 ]; then printf ' %s' "$*" >> "$TEST_CALLS"; fi
 printf '\n' >> "$TEST_CALLS"
 EOF
 done
-cat > "$scratch/fixture/desktop-apps.sh" <<'EOF'
+cat > "$scratch/fixture/scripts/desktop-apps.sh" <<'EOF'
 #!/bin/sh
 printf 'desktop-apps' >> "$TEST_CALLS"
 if [ "$#" -gt 0 ]; then printf ' %s' "$*" >> "$TEST_CALLS"; fi
 printf '\n' >> "$TEST_CALLS"
 [ "${TEST_FAIL_UBUNTU_APPS:-0}" = 0 ]
 EOF
-chmod +x "$scratch/bin/"* "$scratch/fixture/"*.sh
+cat > "$scratch/fixture/install.sh" <<'EOF'
+#!/bin/sh
+printf '%s' "$(basename "$0" .sh)" >> "$TEST_CALLS"
+if [ "$#" -gt 0 ]; then printf ' %s' "$*" >> "$TEST_CALLS"; fi
+printf '\n' >> "$TEST_CALLS"
+EOF
+chmod +x "$scratch/bin/"* "$scratch/fixture/"*.sh "$scratch/fixture/scripts/"*.sh
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
 assert_contains() { grep -qF "$2" "$1" || fail "expected $2"; }

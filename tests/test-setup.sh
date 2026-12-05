@@ -15,15 +15,19 @@ export HOME="$scratch/home" GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
 unset XDG_CONFIG_HOME
 mkdir -p "$HOME" "$scratch/main" "$scratch/bin"
 git -C "$repo" archive HEAD | tar -xf - -C "$scratch/main"
-for f in install.sh bootstrap.sh agent-cli.sh deployment-tools.sh check-worktree.sh doctor.sh secrets.sh Makefile; do
+for f in install.sh bootstrap.sh doctor.sh secrets.sh Makefile; do
   cp "$repo/$f" "$scratch/main/$f"
 done
+rm -f "$scratch/main/agent-cli.sh" "$scratch/main/deployment-tools.sh" "$scratch/main/check-worktree.sh" "$scratch/main/desktop-apps.sh"
+mkdir -p "$scratch/main/scripts"
+cp "$repo/scripts/"*.sh "$scratch/main/scripts/"
+printf '#!/bin/sh\nexit 0\n' > "$scratch/main/scripts/new-helper.sh"
 mkdir -p "$scratch/main/.config/ghostty"
 cp "$repo/.config/ghostty/config" "$repo/.config/ghostty/start" "$scratch/main/.config/ghostty/"
 cp "$repo/.zshrc" "$scratch/main/.zshrc"
 cp "$repo/.byobu/profile.tmux" "$scratch/main/.byobu/profile.tmux"
 cp "$repo/.byobu/.tmux.conf" "$scratch/main/.byobu/.tmux.conf"
-chmod +x "$scratch/main/"*.sh
+chmod +x "$scratch/main/"*.sh "$scratch/main/scripts/"*.sh
 git -C "$scratch/main" init -q
 git -C "$scratch/main" add -f .
 git -C "$scratch/main" -c user.name=Test -c user.email=test@example.com -c commit.gpgsign=false commit -qm fixture
@@ -70,14 +74,22 @@ printf 'touch "%s"\n' "$scratch/sourced" > "$HOME/.zshrc.local"
 # Linked worktrees must refuse every operation that could relink the live home,
 # including a Git environment override and secret rotation that calls install.
 # Check that the refusal happens before package commands or home changes.
-for cmd in install bootstrap deployment-tools; do
+for cmd in install bootstrap; do
   if "$scratch/linked/$cmd.sh" >"$scratch/out" 2>&1; then fail "$cmd accepted a worktree"; fi
   assert_contains "$scratch/out" "Refusing"
 done
+if "$scratch/linked/scripts/deployment-tools.sh" >"$scratch/out" 2>&1; then fail "deployment-tools accepted a worktree"; fi
+assert_contains "$scratch/out" "Refusing"
+if "$scratch/linked/scripts/desktop-apps.sh" >"$scratch/out" 2>&1; then fail "desktop-apps accepted a worktree"; fi
+assert_contains "$scratch/out" "Refusing"
+if "$scratch/linked/scripts/check-worktree.sh" >"$scratch/out" 2>&1; then fail "worktree check accepted a worktree"; fi
+assert_contains "$scratch/out" "Refusing"
 if GIT_DIR="$scratch/main/.git" "$scratch/linked/install.sh" >"$scratch/out" 2>&1; then
   fail "Git environment bypassed worktree check"
 fi
 if make -C "$scratch/linked" update >"$scratch/out" 2>&1; then fail "update accepted a worktree"; fi
+assert_contains "$scratch/out" "Refusing"
+if make -C "$scratch/linked" desktop-apps >"$scratch/out" 2>&1; then fail "desktop-apps target accepted a worktree"; fi
 assert_contains "$scratch/out" "Refusing"
 if printf 'private-test-value\n' | "$scratch/linked/secrets.sh" set ANTHROPIC_TEST >"$scratch/out" 2>&1; then
   fail "secret rotation accepted a worktree"
@@ -141,7 +153,8 @@ rm "$HOME/.byobu/.tmux.conf.bak"
 "$scratch/main/install.sh" >"$scratch/out" 2>&1 || fail "repeat install failed"
 [[ "$(cat "$HOME/.config/ghostty/config.bak")" == original ]] || fail "repeat install changed backup"
 [[ -f "$HOME/.gitconfig" && ! -L "$HOME/.gitconfig" ]] || fail "private git config was not created"
-[[ ! -e "$HOME/doctor.sh" && ! -e "$HOME/check-worktree.sh" && ! -e "$HOME/agent-cli.sh" && ! -e "$HOME/deployment-tools.sh" && ! -e "$HOME/desktop-apps.sh" ]] || fail "utility scripts were linked"
+[[ ! -e "$HOME/doctor.sh" && ! -e "$HOME/scripts" && ! -L "$HOME/scripts" ]] || fail "utility scripts were linked"
+[[ ! -e "$HOME/scripts/new-helper.sh" && ! -L "$HOME/scripts/new-helper.sh" ]] || fail "new helper was linked"
 
 # Run the CI install step with an inherited XDG path outside its new home.
 # Replace only its home creation with a directory inside this test's scratch.

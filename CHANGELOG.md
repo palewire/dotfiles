@@ -14,6 +14,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Add an Obsidian applications-menu launcher and only replace its app files when the setup's ownership marker matches.
 - Run the worktree safety check before desktop app installs, and include Firefox's verified Ubuntu arm64 Snap.
 
+### Changed
+
+- Group internal setup helpers under `scripts/`; keep user-facing setup commands at the repo root.
+- Document the one-time pull-before-update sequence when upgrading to the new helper paths.
+
 ## [2.0.0] - 2026-12-05
 
 ### Added

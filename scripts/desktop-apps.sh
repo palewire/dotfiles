@@ -2,7 +2,7 @@
 # Install or update desktop apps from official vendor packages on Ubuntu.
 set -uo pipefail
 
-repo="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 mode=install
 dry_run=false
 for arg in "$@"; do
@@ -12,7 +12,7 @@ for arg in "$@"; do
     *) echo "Unknown option: $arg" >&2; exit 1 ;;
   esac
 done
-if ! $dry_run && ! "$repo/check-worktree.sh"; then
+if ! $dry_run && ! "$repo/scripts/check-worktree.sh"; then
   echo "Refusing to install desktop apps because the worktree guard failed." >&2
   exit 1
 fi

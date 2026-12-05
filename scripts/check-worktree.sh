@@ -3,7 +3,7 @@
 set -euo pipefail
 
 unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR GIT_INDEX_FILE
-repo="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 git_dir="$(git -C "$repo" rev-parse --absolute-git-dir 2>/dev/null)" || {
   echo "Cannot check the Git checkout; nothing was changed." >&2
   exit 1

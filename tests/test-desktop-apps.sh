@@ -5,14 +5,14 @@ set -euo pipefail
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 scratch="$repo/tests/.desktop-apps-test-$$"
 trap 'rm -rf "$scratch"' EXIT
-mkdir -p "$scratch/bin" "$scratch/home" "$scratch/fixture" "$scratch/system"
-cp "$repo/desktop-apps.sh" "$scratch/fixture/desktop-apps.sh"
-cat > "$scratch/fixture/check-worktree.sh" <<'EOF'
+mkdir -p "$scratch/bin" "$scratch/home" "$scratch/fixture/scripts" "$scratch/system"
+cp "$repo/scripts/desktop-apps.sh" "$scratch/fixture/scripts/desktop-apps.sh"
+cat > "$scratch/fixture/scripts/check-worktree.sh" <<'EOF'
 #!/bin/sh
 printf 'guard %s\n' "${TEST_OS:-Linux}" >> "$TEST_GUARD_CALLS"
 [ "${TEST_FAIL_WORKTREE_GUARD:-0}" = 0 ]
 EOF
-chmod +x "$scratch/fixture/check-worktree.sh"
+chmod +x "$scratch/fixture/scripts/check-worktree.sh"
 cat > "$scratch/ubuntu-release" <<'EOF'
 ID=ubuntu
 VERSION_ID="24.04"
@@ -189,7 +189,7 @@ for os in Linux Darwin; do
   : > "$TEST_GUARD_CALLS"
   : > "$TEST_CALLS"
   if TEST_OS="$os" TEST_FAIL_WORKTREE_GUARD=1 \
-    "$scratch/fixture/desktop-apps.sh" install > "$scratch/out" 2>&1; then
+    "$scratch/fixture/scripts/desktop-apps.sh" install > "$scratch/out" 2>&1; then
     fail "desktop app install continued after the worktree guard failed on $os"
   fi
   assert_contains "$scratch/out" "worktree guard failed"
@@ -201,7 +201,7 @@ done
 
 # Dry runs identify architecture-specific packages and never reach wrappers.
 : > "$TEST_GUARD_CALLS"
-TEST_FAIL_WORKTREE_GUARD=1 "$scratch/fixture/desktop-apps.sh" install --dry-run > "$scratch/out" 2>&1 ||
+TEST_FAIL_WORKTREE_GUARD=1 "$scratch/fixture/scripts/desktop-apps.sh" install --dry-run > "$scratch/out" 2>&1 ||
   fail "amd64 dry run failed"
 assert_contains "$scratch/out" "GitHub-Copilot-linux-x64.deb"
 assert_contains "$scratch/out" "Obsidian x64 AppImage"
@@ -210,7 +210,7 @@ assert_contains "$scratch/out" "snap install slack"
 [[ ! -s "$TEST_CALLS" ]] || fail "dry run called package or network tools"
 
 export TEST_ARCH=arm64
-"$scratch/fixture/desktop-apps.sh" install --dry-run > "$scratch/out" 2>&1 ||
+"$scratch/fixture/scripts/desktop-apps.sh" install --dry-run > "$scratch/out" 2>&1 ||
   fail "arm64 dry run failed"
 assert_contains "$scratch/out" "GitHub-Copilot-linux-arm64.deb"
 assert_contains "$scratch/out" "Obsidian arm64 AppImage"
@@ -223,7 +223,7 @@ assert_absent "$scratch/out" "snap install telegram-desktop"
 # Headless setup explicitly leaves desktop apps alone and performs no installs.
 unset DISPLAY WAYLAND_DISPLAY
 : > "$TEST_CALLS"
-"$scratch/fixture/desktop-apps.sh" install > "$scratch/out" 2>&1 ||
+"$scratch/fixture/scripts/desktop-apps.sh" install > "$scratch/out" 2>&1 ||
   fail "headless app setup failed"
 assert_contains "$scratch/out" "No graphical session detected"
 assert_contains "$scratch/out" "Tailscale"
@@ -236,7 +236,7 @@ arm_home="$scratch/arm-home"
 mkdir -p "$arm_home"
 export HOME="$arm_home" TEST_ARCH=arm64 TEST_SNAP_INSTALLED=
 : > "$TEST_CALLS"
-"$scratch/fixture/desktop-apps.sh" install > "$scratch/out" 2>&1 ||
+"$scratch/fixture/scripts/desktop-apps.sh" install > "$scratch/out" 2>&1 ||
   { cat "$scratch/out" >&2; fail "arm64 fixture app installation failed"; }
 assert_contains "$TEST_CALLS" "sudo snap install firefox"
 assert_absent "$TEST_CALLS" "sudo snap install slack"
@@ -247,7 +247,7 @@ assert_absent "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends sig
 # that the desktop setup never activates a Tailscale connection.
 export HOME="$scratch/home" TEST_ARCH=amd64
 : > "$TEST_CALLS"
-"$scratch/fixture/desktop-apps.sh" install > "$scratch/out" 2>&1 ||
+"$scratch/fixture/scripts/desktop-apps.sh" install > "$scratch/out" 2>&1 ||
   { cat "$scratch/out" >&2; fail "fixture app installation failed"; }
 for expected in \
   "sudo snap install slack" \
@@ -274,7 +274,7 @@ assert_contains "$HOME/.local/share/dotfiles-desktop-apps/obsidian/Obsidian.AppI
 # Updates replace only the marked app binary and retain its owned launcher.
 export TEST_OBSIDIAN_VERSION=2.0.0
 : > "$TEST_CALLS"
-"$scratch/fixture/desktop-apps.sh" update > "$scratch/out" 2>&1 ||
+"$scratch/fixture/scripts/desktop-apps.sh" update > "$scratch/out" 2>&1 ||
   fail "managed Obsidian update failed"
 assert_contains "$TEST_CALLS" "https://github.com/obsidianmd/obsidian-releases/releases/download/v2.0.0/Obsidian-2.0.0.AppImage"
 assert_contains "$HOME/.local/share/dotfiles-desktop-apps/obsidian/Obsidian.AppImage" \
@@ -287,7 +287,7 @@ mkdir -p "$app_conflict_home/.local/share/dotfiles-desktop-apps/obsidian"
 printf 'user app data\n' > "$app_conflict_home/.local/share/dotfiles-desktop-apps/obsidian/Obsidian.AppImage"
 export HOME="$app_conflict_home"
 : > "$TEST_CALLS"
-if "$scratch/fixture/desktop-apps.sh" install > "$scratch/out" 2>&1; then
+if "$scratch/fixture/scripts/desktop-apps.sh" install > "$scratch/out" 2>&1; then
   fail "an unmarked Obsidian app directory was overwritten"
 fi
 assert_contains "$scratch/out" "is not marked as managed"
@@ -299,7 +299,7 @@ mkdir -p "$launcher_conflict_home/.local/share/applications"
 printf 'user launcher data\n' > "$launcher_conflict_home/.local/share/applications/obsidian.desktop"
 export HOME="$launcher_conflict_home"
 : > "$TEST_CALLS"
-if "$scratch/fixture/desktop-apps.sh" install > "$scratch/out" 2>&1; then
+if "$scratch/fixture/scripts/desktop-apps.sh" install > "$scratch/out" 2>&1; then
   fail "an unmarked Obsidian launcher was overwritten"
 fi
 assert_contains "$scratch/out" "is not the launcher created by this setup"
@@ -311,7 +311,7 @@ export HOME="$scratch/home"
 # is rejected before that asset is fetched.
 export TEST_OBSIDIAN_HOST=downloads.example
 : > "$TEST_CALLS"
-if "$scratch/fixture/desktop-apps.sh" update > "$scratch/out" 2>&1; then
+if "$scratch/fixture/scripts/desktop-apps.sh" update > "$scratch/out" 2>&1; then
   fail "an external Obsidian AppImage URL was accepted"
 fi
 assert_contains "$scratch/out" "no valid official x64 AppImage URL"
@@ -320,7 +320,7 @@ unset TEST_OBSIDIAN_HOST TEST_OBSIDIAN_VERSION
 
 # A stale apt index is never used for vendor apps; independent downloads still run.
 : > "$TEST_CALLS"
-if TEST_FAIL_COMMAND='apt-get update' "$scratch/fixture/desktop-apps.sh" update > "$scratch/out" 2>&1; then
+if TEST_FAIL_COMMAND='apt-get update' "$scratch/fixture/scripts/desktop-apps.sh" update > "$scratch/out" 2>&1; then
   fail "apt update failure was reported as success"
 fi
 assert_contains "$scratch/out" "apt-get update failed; package installs were skipped"
@@ -335,7 +335,7 @@ claude_source="$TEST_SYSTEM_ROOT/etc/apt/sources.list.d/claude-desktop.list"
 mkdir -p "$(dirname "$claude_source")"
 printf 'user-managed repository\n' > "$claude_source"
 : > "$TEST_CALLS"
-if "$scratch/fixture/desktop-apps.sh" install > "$scratch/out" 2>&1; then
+if "$scratch/fixture/scripts/desktop-apps.sh" install > "$scratch/out" 2>&1; then
   fail "a conflicting apt source was treated as safe"
 fi
 assert_contains "$scratch/out" "existing apt source differs"
@@ -348,13 +348,13 @@ rm "$claude_source"
 # One app failure must not stop other installs; retrying the same command can
 # then finish successfully.
 : > "$TEST_CALLS"
-if TEST_FAIL_COMMAND=telegram-desktop "$scratch/fixture/desktop-apps.sh" install > "$scratch/out" 2>&1; then
+if TEST_FAIL_COMMAND=telegram-desktop "$scratch/fixture/scripts/desktop-apps.sh" install > "$scratch/out" 2>&1; then
   fail "Snap installation failure was ignored"
 fi
 assert_contains "$scratch/out" "FAILED: telegram-desktop"
 assert_contains "$TEST_CALLS" "sudo snap install firefox"
 export TEST_SNAP_INSTALLED=slack,firefox
-"$scratch/fixture/desktop-apps.sh" install > "$scratch/out" 2>&1 ||
+"$scratch/fixture/scripts/desktop-apps.sh" install > "$scratch/out" 2>&1 ||
   fail "retry after an app failure did not succeed"
 assert_contains "$TEST_CALLS" "sudo snap install telegram-desktop"
 assert_contains "$scratch/out" "Desktop app setup finished."
@@ -363,14 +363,14 @@ assert_contains "$scratch/out" "Desktop app setup finished."
 # apps are still attempted. When snapd becomes available, make update refreshes
 # installed snaps instead of trying to install them again.
 export TEST_SNAPD_AVAILABLE=0 TEST_SNAP_INSTALLED=
-if "$scratch/fixture/desktop-apps.sh" update > "$scratch/out" 2>&1; then
+if "$scratch/fixture/scripts/desktop-apps.sh" update > "$scratch/out" 2>&1; then
   fail "missing snapd was reported as success"
 fi
 assert_contains "$scratch/out" "snapd is unavailable"
 assert_contains "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends claude-desktop"
 export TEST_SNAPD_AVAILABLE=1 TEST_SNAP_INSTALLED=slack,telegram-desktop,firefox
 : > "$TEST_CALLS"
-"$scratch/fixture/desktop-apps.sh" update > "$scratch/out" 2>&1 ||
+"$scratch/fixture/scripts/desktop-apps.sh" update > "$scratch/out" 2>&1 ||
   fail "update with available snapd failed"
 for app in slack telegram-desktop firefox; do
   assert_contains "$TEST_CALLS" "sudo snap refresh $app"
@@ -381,20 +381,20 @@ assert_contains "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends $
 # The Make target must stop at the guard on both platform paths. These fixture
 # commands record calls only; no package manager or app installer can run.
 target_dir="$scratch/desktop-target"
-mkdir -p "$target_dir"
+mkdir -p "$target_dir/scripts"
 cp "$repo/Makefile" "$target_dir/Makefile"
-cat > "$target_dir/check-worktree.sh" <<'EOF'
+cat > "$target_dir/scripts/check-worktree.sh" <<'EOF'
 #!/bin/sh
 printf 'guard %s\n' "${TEST_OS:-Linux}" >> "$TEST_MAKE_CALLS"
 echo "fixture guard refused" >&2
 exit 31
 EOF
-cat > "$target_dir/desktop-apps.sh" <<'EOF'
+cat > "$target_dir/scripts/desktop-apps.sh" <<'EOF'
 #!/bin/sh
 printf 'desktop-apps %s\n' "$*" >> "$TEST_MAKE_CALLS"
 exit 0
 EOF
-chmod +x "$target_dir/"*.sh
+chmod +x "$target_dir/scripts/"*.sh
 export TEST_MAKE_CALLS="$scratch/desktop-target-calls"
 for os in Darwin Linux; do
   : > "$TEST_MAKE_CALLS"
@@ -411,7 +411,7 @@ done
 
 # The Makefile update completes its core tools before reporting app failure.
 update_dir="$scratch/update"
-mkdir -p "$update_dir/bin"
+mkdir -p "$update_dir/bin" "$update_dir/scripts"
 cp "$repo/Makefile" "$update_dir/Makefile"
 cat > "$update_dir/bin/git" <<'EOF'
 #!/bin/sh
@@ -433,7 +433,8 @@ exit 97
 EOF
 done
 for script in check-worktree agent-cli deployment-tools install secrets desktop-apps; do
-  cat > "$update_dir/$script.sh" <<'EOF'
+  case "$script" in install|secrets) directory="$update_dir" ;; *) directory="$update_dir/scripts" ;; esac
+  cat > "$directory/$script.sh" <<'EOF'
 #!/bin/sh
 printf '%s' "$(basename "$0" .sh)" >> "$TEST_UPDATE_CALLS"
 if [ "$#" -gt 0 ]; then printf ' %s' "$*" >> "$TEST_UPDATE_CALLS"; fi
@@ -441,7 +442,7 @@ printf '\n' >> "$TEST_UPDATE_CALLS"
 [ "$(basename "$0")" != desktop-apps.sh ] || [ "${TEST_FAIL_UPDATE_APPS:-0}" = 0 ]
 EOF
 done
-chmod +x "$update_dir/bin/"* "$update_dir/"*.sh
+chmod +x "$update_dir/bin/"* "$update_dir/"*.sh "$update_dir/scripts/"*.sh
 for command in git brew sudo apt apt-get snap curl uname; do
   resolved="$(PATH="$update_dir/bin:/usr/bin:/bin" command -v "$command")"
   case "$resolved" in "$update_dir/bin/"*) ;; *) fail "$command is not stubbed for Makefile fixture" ;; esac

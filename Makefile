@@ -7,14 +7,14 @@ bootstrap: ## Set up a brand-new Mac or Ubuntu machine from scratch
 	./bootstrap.sh
 
 update: ## Pull the latest repo, update the tools, relink, and show which secrets are due
-	./check-worktree.sh
+	./scripts/check-worktree.sh
 	git pull --ff-only
 	brew bundle --file=Brewfile
-	./agent-cli.sh update
-	./deployment-tools.sh
+	./scripts/agent-cli.sh update
+	./scripts/deployment-tools.sh
 	./install.sh
 	./secrets.sh list
-	[ "$$(uname -s)" != Linux ] || ./desktop-apps.sh update
+	[ "$$(uname -s)" != Linux ] || ./scripts/desktop-apps.sh update
 	[ "$$(uname -s)" != Darwin ] || brew bundle --file=Brewfile.mac
 
 install: ## Link the files into your home folder and build the Claude settings
@@ -31,12 +31,12 @@ brew: ## Install the command-line tools in the Brewfile
 	[ "$$(uname -s)" != Darwin ] || brew bundle --file=Brewfile.mac
 
 desktop-apps: ## Install or update desktop apps from official sources
-	./check-worktree.sh
+	./scripts/check-worktree.sh
 	[ "$$(uname -s)" != Darwin ] || brew bundle --file=Brewfile.mac
-	[ "$$(uname -s)" != Linux ] || ./desktop-apps.sh update
+	[ "$$(uname -s)" != Linux ] || ./scripts/desktop-apps.sh update
 
 deployment-tools: ## Install or update Cloudflare and Vercel CLIs
-	./deployment-tools.sh
+	./scripts/deployment-tools.sh
 
 doctor: ## Check setup without changing it or showing private values
 	@./doctor.sh
