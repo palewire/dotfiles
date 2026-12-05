@@ -44,6 +44,13 @@ if [ "$#" -gt 0 ]; then printf ' %s' "$*" >> "$TEST_CALLS"; fi
 printf '\n' >> "$TEST_CALLS"
 EOF
 done
+cat > "$scratch/fixture/desktop-apps.sh" <<'EOF'
+#!/bin/sh
+printf 'desktop-apps' >> "$TEST_CALLS"
+if [ "$#" -gt 0 ]; then printf ' %s' "$*" >> "$TEST_CALLS"; fi
+printf '\n' >> "$TEST_CALLS"
+[ "${TEST_FAIL_UBUNTU_APPS:-0}" = 0 ]
+EOF
 chmod +x "$scratch/bin/"* "$scratch/fixture/"*.sh
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
@@ -109,6 +116,7 @@ brew bundle --file=$scratch/fixture/Brewfile
 agent-cli install
 deployment-tools
 install
+desktop-apps install
 EOF
 assert_calls
 assert_absent "$scratch/out" "Mac apps from the Brewfile"
@@ -116,7 +124,30 @@ assert_contains "$scratch/out" "Install Ghostty separately"
 
 : > "$TEST_CALLS"
 "$scratch/fixture/bootstrap.sh" --dry-run >"$scratch/out" 2>&1 || fail "Ubuntu dry run failed"
+cat > "$scratch/expected" <<'EOF'
+agent-cli install --dry-run
+deployment-tools --dry-run
+install --dry-run
+desktop-apps install --dry-run
+EOF
+assert_calls
 assert_absent "$TEST_CALLS" "brew "
 assert_absent "$scratch/out" "Brewfile.mac"
+
+: > "$TEST_CALLS"
+cat > "$scratch/expected" <<EOF
+check-worktree
+brew bundle --file=$scratch/fixture/Brewfile
+agent-cli install
+deployment-tools
+install
+desktop-apps install
+EOF
+if TEST_FAIL_UBUNTU_APPS=1 "$scratch/fixture/bootstrap.sh" >"$scratch/out" 2>&1; then
+  fail "Ubuntu app failure was ignored"
+fi
+assert_calls
+assert_contains "$scratch/out" "Some Ubuntu desktop apps could not be installed"
+assert_contains "$scratch/out" "Still to do by hand"
 
 echo "Bootstrap tests passed."
