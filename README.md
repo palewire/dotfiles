@@ -50,6 +50,8 @@ The installers download and run scripts from the vendors' official addresses: [A
 
 After setup, start each CLI yourself (`claude`, `codex` or `copilot`) and follow its sign-in instructions; Copilot CLI uses `/login`. Use accounts and subscriptions approved for you. Sign-in can save credentials or session data on the machine, so do not copy agent sign-in folders, tokens or browser sessions into this public repo or another machine. Keep company gateway addresses and keys in private local configuration as described below, and follow your employer's rules about which agents may access work code. If Claude Code uses a company gateway, keep using the private `claude()` wrapper described in [Work settings](#work-settings-not-in-the-repo); never put the gateway URL or token in this repo.
 
+For Codex, bootstrap installs the CLI but does not configure a company gateway. Codex reads personal settings from `~/.codex/config.toml`; recreate that file on each work machine using your company's current instructions, including its approved sign-in method. The file may contain a private gateway address, so keep it outside this public repo and do not put tokens in tracked files. Do not overwrite an existing config without reviewing it. See [Codex configuration](https://developers.openai.com/codex/config-basic/).
+
 ## Developing safely
 
 Live links should point to a normal checkout that will stay in place, not a temporary Git worktree. `make install`, `make bootstrap` and `make update` refuse linked worktrees before changing anything. Dry runs are allowed; `make pull-settings` only copies settings into the checkout. Use the normal checkout to install the finished changes.
@@ -135,6 +137,7 @@ claude() {
 - [ ] Ask IT to confirm company device enrollment, VPN, SSO, MFA and approved developer tools for the new Mac.
 - [ ] Clone this repo and run `make bootstrap` to install the tools, coding-agent CLIs and apps in `Brewfile.mac`.
 - [ ] Create `~/.gitconfig.local` and `~/.zshrc.local` by hand. Keep secrets out of this public repo; get fresh credentials where practical rather than blindly copying them. Store private values in your password manager and `~/.zshrc.local`.
+- [ ] If using Codex with the company gateway, recreate `~/.codex/config.toml` from the company's instructions and sign in using its approved method. Keep the gateway address and credentials out of this repo.
 - [ ] Run the company's certificate tool on the new Mac to add `REQUESTS_CA_BUNDLE`, `NODE_EXTRA_CA_CERTS` and similar lines to `~/.zprofile`; don't copy those lines from the old Mac.
 - [ ] Review `~/.ssh`, `~/.gnupg`, `~/.aws` and project `.env` files. Reissue keys and credentials where practical; securely transfer only what you still need, outside this repo. For AWS, check access with `aws sts get-caller-identity --profile NAME`.
 - [ ] Set the Node default with `fnm default lts-latest`. For Ruby, run `mise settings add idiomatic_version_file_enable_tools ruby` and `mise use --global ruby@4.0`. Run the coding-agent CLIs only after reviewing the sign-in and work-account guidance above, then run `make install`.
