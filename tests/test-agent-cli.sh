@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Check installer commands without downloading or running vendor code.
+set -euo pipefail
+
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+scratch="$repo/tests/.agent-cli-test-$$"
+trap 'rm -rf "$scratch"' EXIT
+mkdir -p "$scratch/bin" "$scratch/home"
+export HOME="$scratch/home" TEST_CALLS="$scratch/calls"
+export PATH="$scratch/bin:/usr/bin:/bin"
+
+cat > "$scratch/bin/curl" <<'EOF'
+#!/bin/sh
+printf 'curl %s\n' "$*" >> "$TEST_CALLS"
+case "$*" in
+  *"${TEST_FAIL_URL:-}"*) [ -z "${TEST_FAIL_URL:-}" ] || exit 23 ;;
+esac
+printf 'fixture installer\n'
+EOF
+for interpreter in bash sh; do
+  cat > "$scratch/bin/$interpreter" <<'EOF'
+#!/bin/sh
+printf '%s\n' "$0" >> "$TEST_CALLS"
+cat >/dev/null
+[ -z "${TEST_FAIL_INSTALLER:-}" ] || exit 24
+EOF
+done
+chmod +x "$scratch/bin/"*
+
+fail() { echo "FAIL: $*" >&2; exit 1; }
+assert_contains() { grep -qF "$2" "$1" || fail "expected $2"; }
+assert_count() {
+  local count
+  count="$(grep -c "$2" "$1" || true)"
+  [[ "$count" == "$3" ]] || fail "expected $3 matches for $2, got $count"
+}
+
+/bin/bash "$repo/agent-cli.sh" install >"$scratch/out"
+assert_contains "$scratch/calls" "https://claude.ai/install.sh"
+assert_contains "$scratch/calls" "https://chatgpt.com/codex/install.sh"
+assert_contains "$scratch/calls" "https://gh.io/copilot-install"
+assert_count "$scratch/calls" '^curl ' 3
+assert_count "$scratch/calls" '/bash$' 2
+assert_count "$scratch/calls" '/sh$' 1
+[[ ! -e "$HOME/.claude" && ! -e "$HOME/.config" ]] || fail "installer test created sign-in data"
+
+rm "$scratch/calls"
+/bin/bash "$repo/agent-cli.sh" update >"$scratch/out"
+assert_count "$scratch/calls" '^curl ' 3
+
+rm "$scratch/calls"
+/bin/bash "$repo/agent-cli.sh" install --dry-run >"$scratch/out"
+assert_contains "$scratch/out" "would install Claude Code"
+assert_contains "$scratch/out" "would install OpenAI Codex CLI"
+assert_contains "$scratch/out" "would install GitHub Copilot CLI"
+[[ ! -e "$scratch/calls" ]] || fail "dry run contacted an installer"
+
+if TEST_FAIL_URL="gh.io/copilot-install" /bin/bash "$repo/agent-cli.sh" install >"$scratch/out" 2>&1; then
+  fail "installer failure was ignored"
+fi
+if TEST_FAIL_INSTALLER=1 /bin/bash "$repo/agent-cli.sh" install >"$scratch/out" 2>&1; then
+  fail "vendor installer failure was ignored"
+fi
+
+echo "Coding-agent CLI tests passed."

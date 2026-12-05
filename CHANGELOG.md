@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - `make doctor` checks representative tools and setup locally without exposing private values.
+- `make bootstrap` installs the standalone Claude Code, OpenAI Codex CLI and GitHub Copilot CLI on macOS and Linux; `make update` refreshes them.
 
 ### Changed
 
