@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
+# Exercise setup in a disposable repository and home, never the user's live
+# configuration. All private-looking values below are deliberately fake.
 set -euo pipefail
 
+# Build a normal checkout and a linked worktree inside the test directory.
+# Start with tracked files from HEAD, then copy current scripts so uncommitted
+# changes are tested. Restrict Git's configuration and clean up even on failure.
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 scratch="$repo/tests/.setup-test-$$"
 mkdir "$scratch"
@@ -17,11 +22,15 @@ git -C "$scratch/main" add -f .
 git -C "$scratch/main" -c user.name=Test -c user.email=test@example.com -c commit.gpgsign=false commit -qm fixture
 git -C "$scratch/main" worktree add -q -b fixture-linked "$scratch/linked"
 
+# Stop the test with a message on stderr. Input: the failure description.
 fail() { echo "FAIL: $*" >&2; exit 1; }
+# Check captured output for literal text. Inputs: file and expected text.
+# Both helpers fail the test on a mismatch and otherwise print nothing.
 assert_contains() { grep -qF "$2" "$1" || fail "expected $2"; }
 assert_absent() { ! grep -qF "$2" "$1" || fail "unexpected $2"; }
 
-# If these commands run during a refusal or a dry run, record the side effect.
+# Replace commands that might change packages or contact a service with
+# recorders. A fake private config also records whether it was sourced.
 for cmd in curl sudo xcode-select dpkg; do
   # The test command expands TEST_CALLS when it runs, not when it is created.
   # shellcheck disable=SC2016
@@ -32,6 +41,9 @@ export TEST_CALLS="$scratch/calls"
 export PATH="$scratch/bin:$PATH"
 printf 'touch "%s"\n' "$scratch/sourced" > "$HOME/.zshrc.local"
 
+# Linked worktrees must refuse every operation that could relink the live home,
+# including a Git environment override and secret rotation that calls install.
+# Check that the refusal happens before package commands or home changes.
 for cmd in install bootstrap; do
   if "$scratch/linked/$cmd.sh" >"$scratch/out" 2>&1; then fail "$cmd accepted a worktree"; fi
   assert_contains "$scratch/out" "Refusing"
@@ -47,6 +59,8 @@ fi
 assert_contains "$scratch/out" "Refusing"
 [[ ! -e "$TEST_CALLS" && ! -e "$scratch/sourced" && ! -e "$HOME/.zshrc" ]] || fail "refusal had side effects"
 
+# Dry runs remain available in a linked worktree but must not source private
+# config, change the home, download anything, or run sudo.
 "$scratch/linked/install.sh" --dry-run >"$scratch/out" 2>&1
 assert_contains "$scratch/out" "dry run"
 [[ ! -e "$scratch/sourced" && ! -e "$HOME/.zshrc" ]] || fail "install dry run changed home"
@@ -58,13 +72,17 @@ if [[ -f "$TEST_CALLS" ]]; then
   ! grep -qE '^(curl|sudo)$' "$TEST_CALLS" || fail "dry run used network or sudo"
 fi
 
+# A normal checkout can install into the isolated home. Its Git config must
+# remain a private file, and setup utilities must not be linked as dotfiles.
 rm "$HOME/.zshrc.local"
 "$scratch/main/install.sh" >"$scratch/out" 2>&1 || fail "normal checkout install failed"
 [[ "$(readlink "$HOME/.zshrc")" == "$scratch/main/.zshrc" ]] || fail "normal checkout did not link"
 [[ -f "$HOME/.gitconfig" && ! -L "$HOME/.gitconfig" ]] || fail "private git config was not created"
 [[ ! -e "$HOME/doctor.sh" && ! -e "$HOME/check-worktree.sh" ]] || fail "utility scripts were linked"
 
-# Stand-in tools allow predictable checks without reading the real user's settings.
+# Replace tools and Git settings with predictable stand-ins. They emit a fake
+# private value so the tests can detect accidental disclosure, and uname lets
+# the same tests exercise both macOS and Linux reporting.
 mkdir "$scratch/doctor-bin" "$scratch/doctor-home"
 for cmd in git jq zsh eza brew gh gpg fnm mise uv aws; do
   printf '#!/bin/sh\nprintf "private-test-value\\n"\nexit 0\n' > "$scratch/doctor-bin/$cmd"
@@ -90,6 +108,8 @@ export HOME="$scratch/doctor-home" PATH="$scratch/doctor-bin:/usr/bin:/bin"
 unset REQUESTS_CA_BUNDLE NODE_EXTRA_CA_CERTS CURL_CA_BUNDLE GH_CONFIG_DIR GITHUB_TOKEN AWS_ACCESS_KEY_ID AWS_PROFILE
 export TEST_OS=Darwin TEST_CERT="$HOME/private-test-value.pem" GH_TOKEN=private-test-value
 printf 'private-test-value\n' > "$TEST_CERT"
+# Compare the test home's file contents before and after the check, and confirm
+# that configured items are reported without printing the fake private value.
 before="$(find "$HOME" -type f -exec shasum {} \; | shasum)"
 "$repo/doctor.sh" >"$scratch/out" 2>&1 || fail "doctor rejected valid fixture"
 after="$(find "$HOME" -type f -exec shasum {} \; | shasum)"
@@ -98,6 +118,7 @@ assert_contains "$scratch/out" "NOT VERIFIED"
 assert_contains "$scratch/out" "certificate bundle is readable"
 assert_absent "$scratch/out" "private-test-value"
 
+# Missing tools and certificate paths should fail without exposing those paths.
 export TEST_OS=Linux TEST_CERT="$HOME/missing-private-test-value"
 export REQUESTS_CA_BUNDLE="$HOME/missing-private-test-value"
 rm "$scratch/doctor-bin/eza"
@@ -106,6 +127,7 @@ assert_contains "$scratch/out" "eza is missing"
 assert_contains "$scratch/out" "bundle is missing or unreadable"
 assert_absent "$scratch/out" "private-test-value"
 assert_contains "$scratch/out" "REQUESTS_CA_BUNDLE certificate bundle is missing"
+# A tool that exists but cannot run should be distinguished from a missing one.
 printf '#!/bin/sh\nexit 1\n' > "$scratch/doctor-bin/eza"
 chmod +x "$scratch/doctor-bin/eza"
 unset GH_TOKEN
@@ -113,6 +135,8 @@ if "$repo/doctor.sh" >"$scratch/out" 2>&1; then fail "doctor missed broken execu
 assert_contains "$scratch/out" "eza is present but could not run"
 assert_contains "$scratch/out" "NOT CONFIGURED"
 
+# Check unreadable Git settings, an absent signing key, and X.509 signing
+# without its helper. These stand-ins never read the user's Git configuration.
 export TEST_GIT_CONFIG=broken
 if "$repo/doctor.sh" >"$scratch/out" 2>&1; then fail "doctor missed unreadable Git settings"; fi
 assert_contains "$scratch/out" "Git settings could not be read"
