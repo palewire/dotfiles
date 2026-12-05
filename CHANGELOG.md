@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Bootstrap and updates install Fly.io, Cloudflare's `cf` and Vercel command-line tools on macOS and Ubuntu.
 - `make doctor` checks representative tools and setup locally without exposing private values.
 - `make bootstrap` installs the standalone Claude Code, OpenAI Codex CLI and GitHub Copilot CLI on macOS and Linux; `make update` refreshes them.
 
@@ -20,6 +21,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Homebrew's Fly CLI takes precedence over an older standalone copy in new zsh shells.
 - fnm's Node now takes precedence over Homebrew's Node in new zsh shells.
 - `.aws/config` sets a default region of us-west-2, so plain `aws` commands work without a profile.
 - fnm is the standard Node version manager again, on every machine. It is back in the `Brewfile`, `.zshrc` loads it, and nvm is gone. Ruby now comes from mise (Node stays with fnm), replacing rbenv. `mise` is in the `Brewfile` and `.zshrc` activates it.

@@ -10,7 +10,7 @@ cd ~/Code/dotfiles
 make bootstrap
 ```
 
-`make bootstrap` works on macOS and Ubuntu and is safe to run again. It installs the basic packages, Homebrew, oh-my-zsh and its two plugins, the tools in the `Brewfile`, and Claude Code, OpenAI Codex CLI and GitHub Copilot CLI. It then runs the dotfiles installer. Run `./bootstrap.sh --dry-run` first to see what it would do. Anything already in your home folder is renamed to `NAME.bak`, never deleted.
+`make bootstrap` works on macOS and Ubuntu and is safe to run again. It installs the basic packages, Homebrew, oh-my-zsh and its two plugins, the tools in the `Brewfile`, the Cloudflare and Vercel CLIs, and Claude Code, OpenAI Codex CLI and GitHub Copilot CLI. It then runs the dotfiles installer. Run `./bootstrap.sh --dry-run` first to see what it would do. Anything already in your home folder is renamed to `NAME.bak`, never deleted.
 
 When it finishes it lists the few things left to do by hand: make zsh your login shell, create `~/.zshrc.local` (see below), sign in with `gh auth login`, choose when to sign in to the coding-agent CLIs, and import your GPG key. Setup does not start those CLIs or sign in for you.
 
@@ -20,7 +20,19 @@ Run `make doctor` for a read-only, local check of representative tools, Git sign
 
 `make update` pulls the latest repo, updates the tools and agent CLIs, relinks the files and shows which private values are due for rotation.
 
-After installing Node with `fnm install --lts` and `fnm default lts-latest`, open a new zsh shell. Its `node` should come from fnm, even if Homebrew also has Node installed. Project version files can select a different Node version.
+Bootstrap installs the latest LTS Node with fnm for the deployment CLIs. To make that version the default, run `fnm default lts-latest`, then open a new zsh shell. Its `node` should come from fnm, even if Homebrew also has Node installed. Project version files can select a different Node version.
+
+### Deployment tools
+
+Homebrew installs Fly.io's `flyctl` (also available as `fly`) on both systems. An older `~/.fly/bin` installation is left in place but comes after Homebrew on PATH. Open a new shell and use `type -a flyctl fly` to check which copies are selected; `~/.zshrc.local` or other shell settings can change that order.
+
+Bootstrap and `make update` install or update Cloudflare's official `cf` package and the `vercel` package globally with Homebrew's pnpm. Run `make deployment-tools` to retry just these two after `make brew`. The script downloads the latest LTS Node via fnm and installs with that Node, without changing an existing fnm default. It stops on download, package, or Node compatibility errors; fix the reported problem and retry. It sets up `~/Library/pnpm` on macOS or `~/.local/share/pnpm` on Ubuntu, without running `pnpm setup` or editing shell profiles. Open a new shell after installing the dotfiles.
+
+The global pnpm tools remain available when fnm switches Node versions, but they run using the current Node. Cloudflare supports recent Node LTS releases and Vercel requires Node 20 or newer. A project may select an older version; use `fnm exec --using=lts-latest cf --version` or `fnm exec --using=lts-latest vercel --version` to run a command with the installed LTS instead. Check the [Cloudflare requirements](https://developers.cloudflare.com/cf/get-started/) and [Vercel CLI documentation](https://vercel.com/docs/cli) for current requirements. If another `cf` command takes precedence, Cloudflare also provides `cloudflare`; use `type -a cf cloudflare vercel` to check.
+
+Cloudflare's `cf` 1.0 is a release candidate. It does not read Wrangler project configuration for development or deployment and does not reuse Wrangler's sign-in. Keep using Wrangler for existing unmigrated projects, including legacy Pages projects, as needed; it is not installed automatically here. Do not run `cf dev`, `cf build`, or `cf deploy` in an unmigrated Wrangler project: they can change files or produce the wrong result. Review Cloudflare's [Wrangler guide](https://developers.cloudflare.com/cf/wrangler/) and [migration guide](https://developers.cloudflare.com/cf/wrangler/migrate/) before changing a project. This setup never migrates or deploys anything.
+
+Sign in separately when needed with `fly auth login`, `cf auth login`, or `vercel login`. Keep tokens and credentials out of this public repo; never paste them into tracked files.
 
 ## Coding-agent CLIs
 
@@ -102,7 +114,7 @@ claude() {
 - [ ] Create `~/.gitconfig.local` and `~/.zshrc.local` by hand. Keep secrets out of this public repo; get fresh credentials where practical rather than blindly copying them. Store private values in your password manager and `~/.zshrc.local`.
 - [ ] Run the company's certificate tool on the new Mac to add `REQUESTS_CA_BUNDLE`, `NODE_EXTRA_CA_CERTS` and similar lines to `~/.zprofile`; don't copy those lines from the old Mac.
 - [ ] Review `~/.ssh`, `~/.gnupg`, `~/.aws` and project `.env` files. Reissue keys and credentials where practical; securely transfer only what you still need, outside this repo. For AWS, check access with `aws sts get-caller-identity --profile NAME`.
-- [ ] Install Node with `fnm install --lts` and `fnm default lts-latest`. For Ruby, run `mise settings add idiomatic_version_file_enable_tools ruby` and `mise use --global ruby@4.0`. Run the coding-agent CLIs only after reviewing the sign-in and work-account guidance above, then run `make install`.
+- [ ] Set the Node default with `fnm default lts-latest`. For Ruby, run `mise settings add idiomatic_version_file_enable_tools ruby` and `mise use --global ruby@4.0`. Run the coding-agent CLIs only after reviewing the sign-in and work-account guidance above, then run `make install`.
 - [ ] Sign in to GitHub with `gh auth login` and 1Password; turn on “Integrate with 1Password CLI” in Settings, Developer, then check `op account list`.
 - [ ] Test your work, apps, sign-ins, network access and developer tools on the new Mac. Keep the old Mac until everything you need works; then erase or return it using company instructions.
 

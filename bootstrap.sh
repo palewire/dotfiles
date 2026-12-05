@@ -7,7 +7,7 @@
 #   ./bootstrap.sh --dry-run  say what would happen, change nothing
 #
 # Steps: basic packages, Homebrew, oh-my-zsh, the tools in
-# the Brewfile, the coding-agent CLIs, then ./install.sh to link the dotfiles.
+# the Brewfile, the coding-agent and deployment CLIs, then ./install.sh.
 set -euo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -73,13 +73,16 @@ step "Coding-agent CLIs"
 if $dry_run; then "$repo/agent-cli.sh" install --dry-run
 else "$repo/agent-cli.sh" install; fi
 
+step "Cloudflare and Vercel command-line tools"
+if $dry_run; then "$repo/deployment-tools.sh" --dry-run; else "$repo/deployment-tools.sh"; fi
+
 step "Link the dotfiles and install the zsh plugins"
 if $dry_run; then "$repo/install.sh" --dry-run | sed 's/^/  /'; else "$repo/install.sh"; fi
 
 step "Still to do by hand"
 echo "  1. Make zsh your login shell:      chsh -s \$(which zsh)"
 echo "  2. Create ~/.zshrc.local and ~/.gitconfig.local with your private and work values (see README), then: make install"
-echo "  2b. Install Node with fnm: fnm install --lts && fnm default lts-latest"
+echo "  2b. To use the latest LTS Node by default: fnm default lts-latest"
 echo "  2c. Install Ruby with mise: mise settings add idiomatic_version_file_enable_tools ruby && mise use --global ruby@4.0"
 echo "  3. Sign in to GitHub:              gh auth login"
 echo "  3b. Sign in to the coding-agent CLIs when ready (see README); setup does not sign in."

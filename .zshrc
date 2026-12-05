@@ -160,7 +160,8 @@ fi
 
 # Fly.io
 export FLYCTL_INSTALL="$HOME/.fly"
-export PATH="$FLYCTL_INSTALL/bin:$PATH"
+# Keep older standalone installs available, but prefer Homebrew's flyctl.
+path=("${(@)path:#$FLYCTL_INSTALL/bin}" "$FLYCTL_INSTALL/bin")
 
 # SQL Server command-line tools (Ubuntu only)
 [[ -d /opt/mssql-tools18/bin ]] && export PATH="$PATH:/opt/mssql-tools18/bin"
