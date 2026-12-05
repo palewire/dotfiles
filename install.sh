@@ -59,14 +59,19 @@ link() {
 
 # Read the ANTHROPIC_* values out of ~/.zshrc.local and print them as a JSON object.
 # Starts from an empty environment so values from the current shell are ignored.
+# NUL-separated names and values keep multiline text out of command arguments.
 env_from_local() {
   [[ -f "$local_file" ]] || return 0
   # shellcheck disable=SC2016  # the single quotes are on purpose: bash -c expands them
-  env -i HOME="$HOME" PATH="$PATH" bash -c '
+  env -i HOME="$HOME" PATH="$PATH" bash -o pipefail -c '
     source "$1" >/dev/null 2>&1 || true
     for n in $(compgen -v ANTHROPIC_); do
-      jq -n --arg k "$n" --arg v "${!n}" "{(\$k): \$v}"
-    done | jq -s "add // empty"
+      printf "%s\0%s\0" "$n" "${!n}"
+    done | jq -Rs '"'"'
+      split("\u0000") | .[0:-1] | . as $items
+      | reduce range(0; length; 2) as $i ({}; . + {($items[$i]): $items[$i + 1]})
+      | if length == 0 then empty else . end
+    '"'"'
   ' _ "$local_file"
 }
 
@@ -85,7 +90,7 @@ build_settings() {
   fi
   merged="$(sed "s|__HOME__|$HOME|g" "$repo/$settings")"
   if [[ -n "$env_json" ]]; then
-    merged="$(jq --argjson e "$env_json" '. + {env: $e}' <<<"$merged")"
+    merged="$(printf '%s\n%s\n' "$merged" "$env_json" | jq -s '.[0] + {env: .[1]}')"
   else
     echo "note: no env block found, so the settings file will have none"
   fi

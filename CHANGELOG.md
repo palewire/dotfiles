@@ -22,6 +22,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Installation no longer exposes private Claude settings in command arguments.
 - Homebrew's Fly CLI takes precedence over an older standalone copy in new zsh shells.
 - Byobu's first window now starts a login zsh, just like later windows.
 - fnm's Node now takes precedence over Homebrew's Node in new zsh shells.

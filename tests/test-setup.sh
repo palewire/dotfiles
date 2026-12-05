@@ -123,6 +123,78 @@ rm "$HOME/.byobu/.tmux.conf.bak"
 [[ -f "$HOME/.gitconfig" && ! -L "$HOME/.gitconfig" ]] || fail "private git config was not created"
 [[ ! -e "$HOME/doctor.sh" && ! -e "$HOME/check-worktree.sh" && ! -e "$HOME/agent-cli.sh" && ! -e "$HOME/deployment-tools.sh" ]] || fail "utility scripts were linked"
 
+# Inspect jq's arguments without recording them. The sample values contain a
+# marker, equals signs and trailing newlines; no real private file is read.
+real_jq="$(command -v jq)"
+{
+  printf '#!/usr/bin/env bash\n'
+  printf 'calls=%q\nleak=%q\nreal_jq=%q\n' "$scratch/jq-calls" "$scratch/jq-leak" "$real_jq"
+  cat <<'EOF'
+printf 'called\n' >> "$calls"
+for arg in "$@"; do
+  case "$arg" in
+    *synthetic-private-marker*|*second-synthetic-marker*) printf 'found\n' > "$leak" ;;
+  esac
+done
+exec "$real_jq" "$@"
+EOF
+} > "$scratch/bin/jq"
+chmod +x "$scratch/bin/jq"
+cat > "$HOME/.zshrc.local" <<'EOF'
+ANTHROPIC_MULTI=$'synthetic-private-marker=one\nline=two\n\n'
+ANTHROPIC_EMPTY=''
+export ANTHROPIC_EXPORTED='second-synthetic-marker=exported'
+EOF
+export ANTHROPIC_INHERITED=ignored
+"$scratch/main/install.sh" >"$scratch/out" 2>&1 || fail "install with private fixture failed"
+python3 - "$HOME/.claude/settings.json" "$scratch/main/.claude/settings.json" "$HOME" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1]) as file:
+    actual = json.load(file)
+with open(sys.argv[2]) as file:
+    expected = json.loads(file.read().replace("__HOME__", sys.argv[3]))
+expected["env"] = {
+    "ANTHROPIC_MULTI": "synthetic-private-marker=one\nline=two\n\n",
+    "ANTHROPIC_EMPTY": "",
+    "ANTHROPIC_EXPORTED": "second-synthetic-marker=exported",
+}
+assert actual == expected
+PY
+[[ -s "$scratch/jq-calls" && ! -e "$scratch/jq-leak" ]] || fail "private fixture appeared in jq arguments"
+assert_absent "$scratch/out" "synthetic-private-marker"
+assert_absent "$scratch/out" "second-synthetic-marker"
+
+# If the local file has no matching values, retain the live env object.
+printf 'UNRELATED_SETTING=present\n' > "$HOME/.zshrc.local"
+python3 - "$HOME/.claude/settings.json" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1]) as file:
+    settings = json.load(file)
+settings["env"] = {"OTHER": "synthetic-private-marker=fallback\nnext", "nested": [1, True]}
+with open(sys.argv[1], "w") as file:
+    json.dump(settings, file)
+PY
+"$scratch/main/install.sh" >"$scratch/out" 2>&1 || fail "install with existing env failed"
+assert_contains "$scratch/out" "keeping the env block"
+python3 - "$HOME/.claude/settings.json" "$scratch/main/.claude/settings.json" "$HOME" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1]) as file:
+    actual = json.load(file)
+with open(sys.argv[2]) as file:
+    expected = json.loads(file.read().replace("__HOME__", sys.argv[3]))
+expected["env"] = {"OTHER": "synthetic-private-marker=fallback\nnext", "nested": [1, True]}
+assert actual == expected
+PY
+[[ ! -e "$scratch/jq-leak" ]] || fail "existing env appeared in jq arguments"
+assert_absent "$scratch/out" "synthetic-private-marker"
+unset ANTHROPIC_INHERITED
+
 # Replace tools and Git settings with predictable stand-ins. They emit a fake
 # private value so the tests can detect accidental disclosure, and uname lets
 # the same tests exercise both macOS and Linux reporting.
