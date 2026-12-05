@@ -104,9 +104,11 @@ ANTHROPIC_AUTH_TOKEN=...
 
 ### Project `.env` files, uv and agents
 
-This zsh configuration does not set `UV_ENV_FILE` automatically. This avoids silently loading a project file into every uv command and passing that setting to child processes. Ghostty starts an interactive zsh, whose exported variables are inherited by commands and agents started from that shell; agents started another way may have a different environment. Restart an existing shell after updating these dotfiles, since it may still have an older exported `UV_ENV_FILE`.
+This zsh configuration does not set `UV_ENV_FILE` automatically. This avoids silently loading a project file into every uv command and passing that setting to child processes. When Ghostty starts an interactive zsh, commands and agents started from it inherit its exported variables; Ghostty can also be configured to use another shell. Agents started another way may have a different environment. Restart an existing shell after updating these dotfiles, since it may still have an older exported `UV_ENV_FILE`.
 
-This repo ignores `.env` and `.env.*` files except `.env.example`; other projects should ignore their private files too. Ignored files do not appear in new Git worktrees. Create a file only in a worktree you trust, and do not copy credentials into agent worktrees automatically. For a command that should use a trusted project's file, run uv with an explicit path:
+The installed `.gitconfig` uses this repo's `.gitignore` as a global Git excludes file. It ignores `.env` and `.env.*` across repositories, except `.env.example`. Existing tracked files stay tracked, and per-repository rules can differ. Some `.env.*` files are intended as tracked, non-secret configuration; `.env.example` remains available for examples, but review files for secrets before adding them.
+
+Ignored files do not appear in new Git worktrees. Create a file only in a worktree you trust, and do not copy credentials into agent worktrees automatically. For a command that should use a trusted project's file, run uv with an explicit path:
 
 ```sh
 cd /path/to/trusted/project
