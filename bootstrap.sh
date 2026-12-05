@@ -94,6 +94,14 @@ if [[ $os == mac ]]; then
       echo "Mac app installation failed. Check Homebrew's errors for existing apps or permission problems, resolve them, then rerun make bootstrap." >&2
     fi
   else echo "Homebrew not available (dry run), skipping."; fi
+else
+  step "Desktop apps from official Ubuntu sources"
+  if $dry_run; then
+    "$repo/scripts/desktop-apps.sh" install --dry-run
+  elif ! "$repo/scripts/desktop-apps.sh" install; then
+    apps_failed=true
+    echo "Some Ubuntu desktop apps could not be installed. Review the messages above and rerun make desktop-apps." >&2
+  fi
 fi
 
 step "Still to do by hand"

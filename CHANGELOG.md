@@ -9,6 +9,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - Document private Codex gateway setup when moving to a new machine.
+- Install and update Slack, Signal, Telegram, Claude Desktop, GitHub Copilot, Obsidian, Tailscale and Firefox from official sources on supported Mac and Ubuntu platforms.
+- Install OpenAI's current ChatGPT desktop app on Mac, which includes Codex mode; document that no official Linux Codex desktop package was verified.
+- Add an Obsidian applications-menu launcher and only replace its app files when the setup's ownership marker matches.
+- Run the worktree safety check before desktop app installs, and include Firefox's verified Ubuntu arm64 Snap.
 
 ### Changed
 

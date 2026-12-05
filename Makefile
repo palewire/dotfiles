@@ -1,4 +1,4 @@
-.PHONY: help bootstrap install update dry-run pull-settings brew deployment-tools doctor test test-terminal-real lint scan-history secrets rotate
+.PHONY: help bootstrap install update dry-run pull-settings brew desktop-apps deployment-tools doctor test test-terminal-real lint scan-history secrets rotate
 
 help: ## Show this list
 	@rg -N '^[a-z-]+:.*##' $(MAKEFILE_LIST) 2>/dev/null || grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST)
@@ -10,11 +10,12 @@ update: ## Pull the latest repo, update the tools, relink, and show which secret
 	./scripts/check-worktree.sh
 	git pull --ff-only
 	brew bundle --file=Brewfile
-	[ "$$(uname -s)" != Darwin ] || brew bundle --file=Brewfile.mac
 	./scripts/agent-cli.sh update
 	./scripts/deployment-tools.sh
 	./install.sh
 	./secrets.sh list
+	[ "$$(uname -s)" != Linux ] || ./scripts/desktop-apps.sh update
+	[ "$$(uname -s)" != Darwin ] || brew bundle --file=Brewfile.mac
 
 install: ## Link the files into your home folder and build the Claude settings
 	./install.sh
@@ -29,6 +30,11 @@ brew: ## Install the command-line tools in the Brewfile
 	brew bundle --file=Brewfile
 	[ "$$(uname -s)" != Darwin ] || brew bundle --file=Brewfile.mac
 
+desktop-apps: ## Install or update desktop apps from official sources
+	./scripts/check-worktree.sh
+	[ "$$(uname -s)" != Darwin ] || brew bundle --file=Brewfile.mac
+	[ "$$(uname -s)" != Linux ] || ./scripts/desktop-apps.sh update
+
 deployment-tools: ## Install or update Cloudflare and Vercel CLIs
 	./scripts/deployment-tools.sh
 
@@ -40,6 +46,7 @@ test: ## Run setup safety tests
 	./tests/test-bootstrap.sh
 	./tests/test-agent-cli.sh
 	./tests/test-deployment-tools.sh
+	./tests/test-desktop-apps.sh
 	bash ./tests/test-terminal.sh
 
 test-terminal-real: ## Exercise real Byobu with TEST_REAL_OMZ set to an oh-my-zsh checkout

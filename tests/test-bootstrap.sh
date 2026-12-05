@@ -36,6 +36,14 @@ EOF
 for command in xcode-select dpkg; do
   printf '#!/bin/sh\nexit 0\n' > "$scratch/bin/$command"
 done
+for command in sudo apt apt-get snap curl; do
+  cat > "$scratch/bin/$command" <<'EOF'
+#!/bin/sh
+name=${0##*/}
+printf 'blocked %s\n' "$name" >> "$TEST_CALLS"
+exit 97
+EOF
+done
 for script in check-worktree agent-cli deployment-tools; do
   cat > "$scratch/fixture/scripts/$script.sh" <<'EOF'
 #!/bin/sh
@@ -44,6 +52,13 @@ if [ "$#" -gt 0 ]; then printf ' %s' "$*" >> "$TEST_CALLS"; fi
 printf '\n' >> "$TEST_CALLS"
 EOF
 done
+cat > "$scratch/fixture/scripts/desktop-apps.sh" <<'EOF'
+#!/bin/sh
+printf 'desktop-apps' >> "$TEST_CALLS"
+if [ "$#" -gt 0 ]; then printf ' %s' "$*" >> "$TEST_CALLS"; fi
+printf '\n' >> "$TEST_CALLS"
+[ "${TEST_FAIL_UBUNTU_APPS:-0}" = 0 ]
+EOF
 cat > "$scratch/fixture/install.sh" <<'EOF'
 #!/bin/sh
 printf '%s' "$(basename "$0" .sh)" >> "$TEST_CALLS"
@@ -56,6 +71,10 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 assert_contains() { grep -qF "$2" "$1" || fail "expected $2"; }
 assert_absent() { ! grep -qF "$2" "$1" || fail "unexpected $2"; }
 assert_calls() { diff -u "$scratch/expected" "$TEST_CALLS" || fail "unexpected command order"; }
+for command in brew sudo apt apt-get snap curl uname dpkg; do
+  resolved="$(command -v "$command")"
+  case "$resolved" in "$scratch/bin/"*) ;; *) fail "$command is not isolated by a test stub" ;; esac
+done
 
 export TEST_OS=Darwin
 if TEST_FAIL_APPS=1 "$scratch/fixture/bootstrap.sh" >"$scratch/out" 2>&1; then
@@ -115,6 +134,7 @@ brew bundle --file=$scratch/fixture/Brewfile
 agent-cli install
 deployment-tools
 install
+desktop-apps install
 EOF
 assert_calls
 assert_absent "$scratch/out" "Mac apps from the Brewfile"
@@ -122,7 +142,30 @@ assert_contains "$scratch/out" "Install Ghostty separately"
 
 : > "$TEST_CALLS"
 "$scratch/fixture/bootstrap.sh" --dry-run >"$scratch/out" 2>&1 || fail "Ubuntu dry run failed"
+cat > "$scratch/expected" <<'EOF'
+agent-cli install --dry-run
+deployment-tools --dry-run
+install --dry-run
+desktop-apps install --dry-run
+EOF
+assert_calls
 assert_absent "$TEST_CALLS" "brew "
 assert_absent "$scratch/out" "Brewfile.mac"
+
+: > "$TEST_CALLS"
+cat > "$scratch/expected" <<EOF
+check-worktree
+brew bundle --file=$scratch/fixture/Brewfile
+agent-cli install
+deployment-tools
+install
+desktop-apps install
+EOF
+if TEST_FAIL_UBUNTU_APPS=1 "$scratch/fixture/bootstrap.sh" >"$scratch/out" 2>&1; then
+  fail "Ubuntu app failure was ignored"
+fi
+assert_calls
+assert_contains "$scratch/out" "Some Ubuntu desktop apps could not be installed"
+assert_contains "$scratch/out" "Still to do by hand"
 
 echo "Bootstrap tests passed."

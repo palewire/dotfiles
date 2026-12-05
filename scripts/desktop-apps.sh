@@ -1,0 +1,442 @@
+#!/usr/bin/env bash
+# Install or update desktop apps from official vendor packages on Ubuntu.
+set -uo pipefail
+
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+mode=install
+dry_run=false
+for arg in "$@"; do
+  case "$arg" in
+    install|update) mode=$arg ;;
+    --dry-run) dry_run=true ;;
+    *) echo "Unknown option: $arg" >&2; exit 1 ;;
+  esac
+done
+if ! $dry_run && ! "$repo/scripts/check-worktree.sh"; then
+  echo "Refusing to install desktop apps because the worktree guard failed." >&2
+  exit 1
+fi
+
+case "$(uname -s)" in
+  Darwin)
+    echo "Mac desktop apps are managed by Brewfile.mac and Homebrew."
+    exit 0
+    ;;
+  Linux) ;;
+  *) echo "Desktop app setup supports macOS and Ubuntu only." >&2; exit 1 ;;
+esac
+
+os_release="${DESKTOP_APPS_OS_RELEASE:-/etc/os-release}"
+if [[ ! -r $os_release ]]; then
+  echo "Could not read the operating system release information." >&2
+  exit 1
+fi
+os_id="$(awk -F= '$1 == "ID" { gsub(/"/, "", $2); print $2 }' "$os_release")"
+if [[ $os_id != ubuntu ]]; then
+  echo "Desktop app setup supports Ubuntu only." >&2
+  exit 1
+fi
+os_version="$(awk -F= '$1 == "VERSION_ID" { gsub(/"/, "", $2); print $2 }' "$os_release")"
+codename="$(awk -F= '$1 == "VERSION_CODENAME" { gsub(/"/, "", $2); print $2 }' "$os_release")"
+
+step() { echo; echo "==> $*"; }
+run() {
+  if $dry_run; then
+    printf '  would run:'
+    printf ' %q' "$@"
+    printf '\n'
+  else
+    "$@"
+  fi
+}
+fail_app() {
+  printf 'FAILED: %s: %s\n' "$1" "$2" >&2
+  apps_failed=true
+}
+manual_app() {
+  printf 'MANUAL: %s: %s\n' "$1" "$2"
+}
+is_installed() {
+  dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q '^install ok installed$'
+}
+
+work="$repo/.desktop-apps-work-$$"
+system_root="${DESKTOP_APPS_SYSTEM_ROOT:-}"
+system_root="${system_root%/}"
+system_path() { printf '%s%s' "$system_root" "$1"; }
+if ! $dry_run; then
+  if [[ -e $work ]]; then
+    echo "Refusing to overwrite existing app setup work folder: $work" >&2
+    exit 1
+  fi
+  mkdir -m 700 "$work" || exit 1
+  trap 'rm -rf "$work"' EXIT
+fi
+
+apps_failed=false
+arch="$(dpkg --print-architecture 2>/dev/null || true)"
+desktop_available=false
+if [[ -n ${DISPLAY:-} || -n ${WAYLAND_DISPLAY:-} ]]; then
+  desktop_available=true
+fi
+
+step "Ubuntu desktop apps ($mode)"
+echo "Detected Ubuntu ${os_version:-unknown}, architecture ${arch:-unknown}."
+if ! $desktop_available; then
+  echo "No graphical session detected; graphical apps are left unchanged."
+  echo "Run this command from a desktop session to install or update them."
+fi
+
+apt_ready=()
+
+prepare_repo() {
+  local app=$1 key_url=$2 source_path=$3 key_path=$4 source_kind=$5 fingerprint=$6
+  local key_file="$work/$app.key" source_file="$work/$app.sources"
+  local key_fingerprint
+
+  if $dry_run; then
+    echo "  would configure $app's signed apt repository from its official vendor URL"
+    return 0
+  fi
+  if ! curl -fsSL "$key_url" -o "$key_file"; then
+    fail_app "$app" "could not download the official repository signing key"
+    return 1
+  fi
+  key_fingerprint="$(gpg --show-keys --with-colons --fingerprint "$key_file" 2>/dev/null |
+    awk -F: '$1 == "fpr" { print $10; exit }')"
+  if [[ -z $key_fingerprint || $key_fingerprint != "$fingerprint" ]]; then
+    fail_app "$app" "the downloaded signing key did not match the vendor's published fingerprint"
+    return 1
+  fi
+  if [[ $source_kind == signal ]]; then
+    local armored_key=$key_file
+    key_file="$work/$app.keyring.gpg"
+    if ! gpg --dearmor --output "$key_file" "$armored_key"; then
+      fail_app "$app" "could not prepare Signal's verified signing key"
+      return 1
+    fi
+  fi
+
+  case "$source_kind" in
+    claude)
+      printf '%s\n' \
+        "deb [arch=amd64,arm64 signed-by=$key_path] https://downloads.claude.ai/claude-desktop/apt/stable stable main" \
+        > "$source_file"
+      ;;
+    signal)
+      if ! curl -fsSL https://updates.signal.org/static/desktop/apt/signal-desktop.sources -o "$source_file"; then
+        fail_app "$app" "could not download Signal's official apt source"
+        return 1
+      fi
+      if ! grep -qFx "URIs: https://updates.signal.org/desktop/apt" "$source_file" ||
+         ! grep -qFx "Types: deb" "$source_file" ||
+         ! grep -qFx "Suites: xenial" "$source_file" ||
+         ! grep -qFx "Components: main" "$source_file" ||
+         ! grep -qFx "Architectures: amd64" "$source_file" ||
+         ! grep -qFx "Signed-By: $key_path" "$source_file"; then
+        fail_app "$app" "Signal's apt source did not match its documented repository"
+        return 1
+      fi
+      ;;
+    tailscale)
+      if ! curl -fsSL "https://pkgs.tailscale.com/stable/ubuntu/$codename.tailscale-keyring.list" -o "$source_file"; then
+        fail_app "$app" "Tailscale does not publish an apt source for Ubuntu ${codename:-unknown}"
+        return 1
+      fi
+      if ! grep -qF "https://pkgs.tailscale.com/stable/ubuntu $codename main" "$source_file" ||
+         ! grep -qFx "deb [signed-by=$key_path] https://pkgs.tailscale.com/stable/ubuntu $codename main" "$source_file"; then
+        fail_app "$app" "Tailscale's apt source did not match its documented repository"
+        return 1
+      fi
+      ;;
+  esac
+
+  if [[ -e $key_path ]] && ! cmp -s "$key_file" "$key_path"; then
+    fail_app "$app" "existing repository key differs; review it manually before changing it"
+    return 1
+  fi
+  if [[ -e $source_path ]] && ! cmp -s "$source_file" "$source_path"; then
+    fail_app "$app" "existing apt source differs; review it manually before changing it"
+    return 1
+  fi
+  if [[ ! -e $key_path ]] && ! run sudo install -D -m 0644 "$key_file" "$key_path"; then
+    fail_app "$app" "could not install the verified repository signing key"
+    return 1
+  fi
+  if [[ ! -e $source_path ]] && ! run sudo install -D -m 0644 "$source_file" "$source_path"; then
+    fail_app "$app" "could not install the official apt source"
+    return 1
+  fi
+  return 0
+}
+
+obsidian_paths_ready() {
+  if [[ -e $obsidian_dir || -L $obsidian_dir ]]; then
+    if [[ -L $obsidian_dir || ! -d $obsidian_dir || ! -f $marker_path || -L $marker_path ]] ||
+       ! cmp -s "$work/obsidian.managed" "$marker_path"; then
+      fail_app "Obsidian" "$obsidian_dir is not marked as managed by this setup"
+      return 1
+    fi
+  fi
+  if [[ -L $app_path || ( -e $app_path && ! -f $app_path ) ]]; then
+    fail_app "Obsidian" "$app_path is not a regular managed file"
+    return 1
+  fi
+  if [[ -e $launcher_path || -L $launcher_path ]]; then
+    if [[ -L $launcher_path ]] || ! cmp -s "$work/obsidian.desktop" "$launcher_path"; then
+      fail_app "Obsidian" "$launcher_path is not the launcher created by this setup"
+      return 1
+    fi
+  fi
+  return 0
+}
+
+if ! $desktop_available; then
+  manual_app "Slack, Signal, Telegram, Claude Desktop, GitHub Copilot, Obsidian and Firefox" \
+    "no graphical session was detected; run make desktop-apps after opening an Ubuntu desktop"
+  manual_app "Tailscale" \
+    "this routine skipped it without a graphical session; install it from Tailscale's official Linux guide if needed"
+else
+  # Official Snap Store packages are selected only for verified architectures.
+  snap_apps=()
+  case "$arch" in
+    amd64) snap_apps=(slack telegram-desktop firefox) ;;
+    arm64)
+      snap_apps=(firefox)
+      manual_app "Slack and Telegram" \
+        "this setup only selects their verified amd64 packages; check the vendors' download pages for current ARM64 support"
+      ;;
+    *)
+      manual_app "Slack and Telegram" \
+        "this setup only selects their verified amd64 packages; check the vendors' download pages for current architecture support"
+      manual_app "Firefox" \
+        "the official Ubuntu Snap package is only enabled here on amd64 and arm64; check Mozilla's download page for current support"
+      ;;
+  esac
+  if ((${#snap_apps[@]})); then
+    if command -v snap >/dev/null 2>&1 &&
+       { $dry_run || snap list >/dev/null 2>&1; }; then
+      for snap_app in "${snap_apps[@]}"; do
+        if $dry_run; then
+          if [[ $mode == update ]]; then run sudo snap refresh "$snap_app"
+          else run sudo snap install "$snap_app"; fi
+          continue
+        fi
+        if snap list "$snap_app" >/dev/null 2>&1; then
+          if [[ $mode == update ]]; then
+            run sudo snap refresh "$snap_app" || fail_app "$snap_app" "Snap refresh failed"
+          else
+            echo "$snap_app is already installed."
+          fi
+        else
+          run sudo snap install "$snap_app" || fail_app "$snap_app" "Snap installation failed"
+        fi
+      done
+    else
+      for snap_app in "${snap_apps[@]}"; do
+        fail_app "$snap_app" "snapd is unavailable; enable Ubuntu's existing Snap support, then retry"
+      done
+    fi
+  fi
+
+  if [[ $arch == amd64 || $arch == arm64 ]]; then
+    if [[ -n $os_version ]] && awk -v version="$os_version" 'BEGIN { exit !(version + 0 >= 22.04) }'; then
+      if [[ $mode == update ]] || ! is_installed claude-desktop; then
+        if prepare_repo "Claude Desktop" \
+          https://downloads.claude.ai/claude-desktop/key.asc \
+          "$(system_path /etc/apt/sources.list.d/claude-desktop.list)" \
+          "$(system_path /usr/share/keyrings/claude-desktop-archive-keyring.asc)" \
+          claude 31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE; then
+          apt_ready+=(claude-desktop)
+        fi
+      else
+        echo "Claude Desktop is already installed."
+      fi
+    else
+      manual_app "Claude Desktop" "Anthropic supports Ubuntu 22.04+ on amd64 and arm64"
+    fi
+
+    if [[ $arch == amd64 ]]; then
+      if [[ $mode == update ]] || ! is_installed signal-desktop; then
+        if prepare_repo "Signal" \
+          https://updates.signal.org/desktop/apt/keys.asc \
+          "$(system_path /etc/apt/sources.list.d/signal-desktop.sources)" \
+          "$(system_path /usr/share/keyrings/signal-desktop-keyring.gpg)" \
+          signal DBA36B5181D0C816F630E889D980A17457F6FB06; then
+          apt_ready+=(signal-desktop)
+        fi
+      else
+        echo "Signal is already installed."
+      fi
+    else
+      manual_app "Signal" "Signal's documented Ubuntu apt repository supports amd64 only"
+    fi
+
+    if [[ -n $codename ]] && { [[ $mode == update ]] || ! is_installed tailscale; }; then
+      if prepare_repo "Tailscale" \
+        "https://pkgs.tailscale.com/stable/ubuntu/$codename.noarmor.gpg" \
+        "$(system_path /etc/apt/sources.list.d/tailscale.list)" \
+        "$(system_path /usr/share/keyrings/tailscale-archive-keyring.gpg)" \
+        tailscale 2596A99EAAB33821893C0A79458CA832957F5868; then
+        apt_ready+=(tailscale)
+      fi
+    elif [[ -z $codename ]]; then
+      manual_app "Tailscale" "Ubuntu release codename was unavailable; see Tailscale's official Linux install guide"
+    else
+      echo "Tailscale is already installed."
+    fi
+
+    apt_refresh_ok=true
+    if run sudo apt-get update; then
+      if ((${#apt_ready[@]})); then
+        for apt_app in "${apt_ready[@]}"; do
+          run sudo apt-get install -y --no-install-recommends "$apt_app" ||
+            fail_app "$apt_app" "apt installation or update failed"
+        done
+      fi
+    else
+      apt_refresh_ok=false
+      fail_app "Ubuntu apt apps" "apt-get update failed; package installs were skipped"
+      echo "Skipping apt installations because repository metadata could not be refreshed." >&2
+    fi
+
+    # GitHub distributes the official desktop app as a standalone .deb. It has
+    # no verified apt repository, so each run fetches and installs the latest
+    # release from GitHub's own release assets.
+    case "$arch" in
+      amd64) copilot_arch=x64 ;;
+      arm64) copilot_arch=arm64 ;;
+      *) copilot_arch="" ;;
+    esac
+    copilot_asset="https://github.com/github/app/releases/latest/download/GitHub-Copilot-linux-$copilot_arch.deb"
+    copilot_deb="$work/github-copilot.deb"
+    if ! $apt_refresh_ok; then
+      fail_app "GitHub Copilot app" "installation was skipped because apt-get update failed"
+    elif $dry_run; then
+      run curl -fL "$copilot_asset" -o "$copilot_deb"
+      run sudo apt-get install -y --no-install-recommends "$copilot_deb"
+    elif curl -fL "$copilot_asset" -o "$copilot_deb"; then
+      run sudo apt-get install -y --no-install-recommends "$copilot_deb" ||
+        fail_app "GitHub Copilot app" "official release package installation or update failed"
+    else
+      fail_app "GitHub Copilot app" "could not download the official $arch release package"
+    fi
+
+    # Obsidian publishes versioned AppImages in its official GitHub releases.
+    # Resolve the current asset name from the release metadata instead of
+    # hard-coding a version.
+    obsidian_arch=x64
+    [[ $arch != arm64 ]] || obsidian_arch=arm64
+    obsidian_api="$work/obsidian-release.json"
+    obsidian_app="$work/obsidian.AppImage"
+    obsidian_dir="$HOME/.local/share/dotfiles-desktop-apps/obsidian"
+    app_path="$obsidian_dir/Obsidian.AppImage"
+    marker_path="$obsidian_dir/.managed-by-dotfiles-desktop-apps"
+    launcher_dir="$HOME/.local/share/applications"
+    launcher_path="$launcher_dir/obsidian.desktop"
+    marker_content="Managed by desktop-apps.sh for Obsidian."
+    launcher_contents="$(python3 - "$app_path" <<'PY'
+import sys
+
+def quote_exec(value: str) -> str:
+    """Quote an executable path for a desktop entry's Exec field.
+
+    Args:
+        value: Absolute executable path to show in the launcher.
+
+    Returns:
+        The path with desktop-entry quoting and escaping applied.
+
+    Examples:
+        >>> quote_exec("/home/user/Obsidian App.AppImage")
+        '"/home/user/Obsidian App.AppImage"'
+    """
+    escaped = value.replace("\\", "\\\\").replace('"', '\\"')
+    return f'"{escaped}"'
+
+
+print("# Managed by desktop-apps.sh for Obsidian.")
+print("[Desktop Entry]")
+print("Type=Application")
+print("Name=Obsidian")
+print(f"Exec={quote_exec(sys.argv[1])} %U")
+print("Icon=applications-office")
+print("Terminal=false")
+print("Categories=Office;")
+PY
+)"
+    if ! $dry_run; then
+      printf '%s\n' "$marker_content" > "$work/obsidian.managed"
+      printf '%s\n' "$launcher_contents" > "$work/obsidian.desktop"
+    fi
+    obsidian_url=""
+    if $dry_run; then
+      run curl -fL https://api.github.com/repos/obsidianmd/obsidian-releases/releases/latest -o "$obsidian_api"
+      echo "  would select the official Obsidian $obsidian_arch AppImage from latest release metadata"
+      run install -D -m 0755 "$obsidian_app" "$app_path"
+      run install -D -m 0644 "$work/obsidian.desktop" "$launcher_path"
+    elif obsidian_paths_ready; then
+      if curl -fsSL https://api.github.com/repos/obsidianmd/obsidian-releases/releases/latest -o "$obsidian_api"; then
+        obsidian_url="$(python3 - "$obsidian_api" "$obsidian_arch" <<'PY'
+import json
+import sys
+from pathlib import Path
+from urllib.parse import quote, urlsplit
+
+release = json.loads(Path(sys.argv[1]).read_text())
+tag = release.get("tag_name", "")
+version = tag.removeprefix("v")
+suffix = "-arm64.AppImage" if sys.argv[2] == "arm64" else ".AppImage"
+asset_name = f"Obsidian-{version}{suffix}"
+expected_path = (
+    f"/obsidianmd/obsidian-releases/releases/download/"
+    f"{quote(tag, safe='')}/{asset_name}"
+)
+for asset in release.get("assets", []):
+    if asset.get("name") == asset_name:
+        url = asset.get("browser_download_url", "")
+        parsed = urlsplit(url)
+        if (
+            parsed.scheme == "https"
+            and parsed.netloc == "github.com"
+            and parsed.path == expected_path
+            and not parsed.query
+            and not parsed.fragment
+        ):
+            print(url)
+        break
+PY
+)"
+        if [[ -z $obsidian_url ]]; then
+          fail_app "Obsidian" "the latest release has no valid official $obsidian_arch AppImage URL"
+        elif curl -fL "$obsidian_url" -o "$obsidian_app"; then
+          if [[ ! -e $marker_path ]] &&
+             ! run install -D -m 0644 "$work/obsidian.managed" "$marker_path"; then
+            fail_app "Obsidian" "could not create the managed-app marker"
+          elif run install -D -m 0755 "$obsidian_app" "$app_path" &&
+               { [[ -e $launcher_path ]] || run install -D -m 0644 "$work/obsidian.desktop" "$launcher_path"; }; then
+            echo "Obsidian AppImage and desktop launcher installed."
+          else
+            fail_app "Obsidian" "could not install its official AppImage and launcher"
+          fi
+        else
+          fail_app "Obsidian" "could not download its official AppImage"
+        fi
+      else
+        fail_app "Obsidian" "could not read the official latest release metadata"
+      fi
+    fi
+  else
+    manual_app "Claude Desktop, Signal, Tailscale, GitHub Copilot and Obsidian" \
+      "official Linux packages are verified here only for amd64 and arm64"
+  fi
+fi
+
+step "Tailscale sign-in"
+echo "No Tailscale connection was activated. If installed, run 'sudo tailscale up' yourself only when ready to join a tailnet."
+
+if $apps_failed; then
+  echo "One or more desktop apps failed. Other apps were still attempted; fix the messages above and rerun make desktop-apps." >&2
+  exit 1
+fi
+echo "Desktop app setup finished."

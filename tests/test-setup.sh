@@ -8,6 +8,7 @@ set -euo pipefail
 # changes are tested. Restrict Git's configuration and clean up even on failure.
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 scratch="$repo/tests/.setup-test-$$"
+real_git="$(command -v git)"
 mkdir "$scratch"
 trap 'rm -rf "$scratch"' EXIT
 export HOME="$scratch/home" GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
@@ -17,7 +18,7 @@ git -C "$repo" archive HEAD | tar -xf - -C "$scratch/main"
 for f in install.sh bootstrap.sh doctor.sh secrets.sh Makefile; do
   cp "$repo/$f" "$scratch/main/$f"
 done
-rm -f "$scratch/main/agent-cli.sh" "$scratch/main/deployment-tools.sh" "$scratch/main/check-worktree.sh"
+rm -f "$scratch/main/agent-cli.sh" "$scratch/main/deployment-tools.sh" "$scratch/main/check-worktree.sh" "$scratch/main/desktop-apps.sh"
 mkdir -p "$scratch/main/scripts"
 cp "$repo/scripts/"*.sh "$scratch/main/scripts/"
 printf '#!/bin/sh\nexit 0\n' > "$scratch/main/scripts/new-helper.sh"
@@ -41,14 +42,33 @@ assert_absent() { ! grep -qF "$2" "$1" || fail "unexpected $2"; }
 
 # Replace commands that might change packages or contact a service with
 # recorders. A fake private config also records whether it was sourced.
-for cmd in curl sudo xcode-select dpkg; do
+for cmd in curl sudo apt apt-get snap brew xcode-select dpkg; do
   # The test command expands TEST_CALLS when it runs, not when it is created.
   # shellcheck disable=SC2016
   printf '#!/bin/sh\nprintf "%%s\\n" "%s" >> "$TEST_CALLS"\nexit 1\n' "$cmd" > "$scratch/bin/$cmd"
   chmod +x "$scratch/bin/$cmd"
 done
+cat > "$scratch/bin/git" <<'EOF'
+#!/bin/sh
+case " $* " in
+  *" pull "*|*" fetch "*|*" push "*|*" clone "*|*" submodule update "*)
+    printf 'blocked git %s\n' "$*" >> "$TEST_CALLS"
+    exit 97
+    ;;
+esac
+exec "$TEST_REAL_GIT" "$@"
+EOF
+chmod +x "$scratch/bin/git"
 export TEST_CALLS="$scratch/calls"
+export TEST_REAL_GIT="$real_git"
 export PATH="$scratch/bin:$PATH"
+for command in curl sudo apt apt-get snap brew git; do
+  resolved="$(command -v "$command")"
+  case "$resolved" in
+    "$scratch/bin/"*) ;;
+    *) echo "FAIL: unsafe $command command resolution" >&2; exit 1 ;;
+  esac
+done
 printf 'touch "%s"\n' "$scratch/sourced" > "$HOME/.zshrc.local"
 
 # Linked worktrees must refuse every operation that could relink the live home,
@@ -60,12 +80,16 @@ for cmd in install bootstrap; do
 done
 if "$scratch/linked/scripts/deployment-tools.sh" >"$scratch/out" 2>&1; then fail "deployment-tools accepted a worktree"; fi
 assert_contains "$scratch/out" "Refusing"
+if "$scratch/linked/scripts/desktop-apps.sh" >"$scratch/out" 2>&1; then fail "desktop-apps accepted a worktree"; fi
+assert_contains "$scratch/out" "Refusing"
 if "$scratch/linked/scripts/check-worktree.sh" >"$scratch/out" 2>&1; then fail "worktree check accepted a worktree"; fi
 assert_contains "$scratch/out" "Refusing"
 if GIT_DIR="$scratch/main/.git" "$scratch/linked/install.sh" >"$scratch/out" 2>&1; then
   fail "Git environment bypassed worktree check"
 fi
 if make -C "$scratch/linked" update >"$scratch/out" 2>&1; then fail "update accepted a worktree"; fi
+assert_contains "$scratch/out" "Refusing"
+if make -C "$scratch/linked" desktop-apps >"$scratch/out" 2>&1; then fail "desktop-apps target accepted a worktree"; fi
 assert_contains "$scratch/out" "Refusing"
 if printf 'private-test-value\n' | "$scratch/linked/secrets.sh" set ANTHROPIC_TEST >"$scratch/out" 2>&1; then
   fail "secret rotation accepted a worktree"

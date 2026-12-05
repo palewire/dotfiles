@@ -10,15 +10,38 @@ cd ~/Code/dotfiles
 make bootstrap
 ```
 
-`make bootstrap` works on macOS and Ubuntu and is safe to run again. It installs the basic packages, Homebrew, oh-my-zsh and its two plugins, the tools in the `Brewfile`, the Cloudflare and Vercel CLIs, and Claude Code, OpenAI Codex CLI and GitHub Copilot CLI. It then runs the dotfiles installer and, on macOS, installs the apps in `Brewfile.mac`. If app installation fails, check Homebrew's errors for existing apps or permission problems, resolve them and rerun `make bootstrap`. The command reports failure even though the earlier steps finished. Run `./bootstrap.sh --dry-run` first to see what it would do. Existing files are normally renamed to `NAME.bak`; see the Ghostty section below for extra safety checks.
+`make bootstrap` works on macOS and Ubuntu and is safe to run again. It installs the basic packages, Homebrew, oh-my-zsh and its two plugins, the tools in the `Brewfile`, the Cloudflare and Vercel CLIs, and Claude Code, OpenAI Codex CLI and GitHub Copilot CLI. It then runs the dotfiles installer and sets up the desktop apps described below. If app installation fails, it reports the problem after attempting the other apps and finishing the core setup. Run `./bootstrap.sh --dry-run` first to see what it would do. Existing files are normally renamed to `NAME.bak`; see the Ghostty section below for extra safety checks.
 
-When it finishes it lists the few things left to do by hand: make zsh your login shell, create `~/.zshrc.local` (see below), sign in with `gh auth login`, choose when to sign in to the coding-agent CLIs, and import your GPG key. Setup does not start those CLIs or sign in for you.
+When it finishes it lists the few things left to do by hand: make zsh your login shell, create `~/.zshrc.local` (see below), sign in with `gh auth login`, choose when to sign in to the coding-agent CLIs and desktop apps, and import your GPG key. Setup does not start apps, sign in, join a Tailscale network, or copy app profiles for you.
 
 Run `make doctor` for a read-only, local check of representative tools, Git signing, sign-in information and custom certificate settings. It does not show private values, sign in, contact services, or check every tool. `FAIL` means a checked tool or setting is broken or missing and makes the command exit unsuccessfully. `NOT CONFIGURED` means a checked setting was not found; `NOT VERIFIED` means it could not be confirmed without further checks. Neither proves a sign-in, signing key or certificate works. A custom certificate is optional; the check does not inspect system trust.
 
 ## Keeping up to date
 
-`make update` pulls the latest repo, updates the tools and agent CLIs, relinks the files and shows which private values are due for rotation.
+`make update` pulls the latest repo, updates the tools, agent CLIs and desktop apps, relinks the files and shows which private values are due for rotation. Desktop-app update errors are reported after the other update steps finish. If Ubuntu's apt index refresh fails, apt-managed apps and the GitHub Copilot `.deb` are skipped rather than installed against stale package information; independent Snap and AppImage updates are still attempted. Retry with `make desktop-apps`.
+
+## Desktop apps
+
+On macOS, `Brewfile.mac` installs Slack, Signal, Telegram, Claude Desktop, the official GitHub Copilot app, Obsidian, Tailscale and Firefox. It also installs OpenAI's current ChatGPT desktop app. The separate Codex desktop app cask is deprecated; the current ChatGPT app includes a Codex mode, so use that app when you want Codex on a Mac. These are vendor casks, not third-party wrappers. Homebrew updates them through `make update` or `make desktop-apps`.
+
+On Ubuntu, `make bootstrap` installs official packages where the vendor's current Ubuntu support is verified. `make update` refreshes packages from apt repositories and snaps, then downloads and updates GitHub Copilot and Obsidian from their official release pages:
+
+| App | Ubuntu setup |
+| --- | --- |
+| Slack | [Verified Slack Snap](https://snapcraft.io/slack). Slack labels its Linux app beta. |
+| Signal | [Signal's signed apt repository](https://signal.org/download/linux/) on amd64 only. |
+| Telegram | [Telegram's verified Snap](https://snapcraft.io/telegram-desktop) on amd64. |
+| Claude Desktop | [Anthropic's signed apt repository](https://code.claude.com/docs/en/desktop-linux) on Ubuntu 22.04+ amd64 or arm64. Linux support is beta. Cowork needs optional QEMU/KVM packages and hardware virtualization; setup does not add or enable those. |
+| GitHub Copilot app | GitHub's [official latest `.deb` release](https://github.com/github/app/releases/latest) for amd64 or arm64 (amd64 maps to GitHub's `x64` asset). It has no apt repository or built-in update route verified here; `make update` downloads and installs the latest release package. See [GitHub's app setup guide](https://docs.github.com/en/copilot/get-started/quickstart-copilot-app). |
+| Obsidian | Official x64 or arm64 [AppImage](https://obsidian.md/download), installed under `~/.local/share/dotfiles-desktop-apps/` with an applications-menu launcher. `make update` checks that the release link belongs to [Obsidian's official release repository](https://github.com/obsidianmd/obsidian-releases/releases/latest) and only replaces files marked as managed by this setup. |
+| Tailscale | Tailscale's [signed Ubuntu apt repository](https://tailscale.com/docs/install/linux) on amd64 or arm64. The client is installed but is not activated; run `sudo tailscale up` yourself only when ready to join a tailnet. |
+| Firefox | Mozilla's [verified Snap](https://snapcraft.io/firefox) on amd64 or arm64. |
+
+Slack and Telegram are not installed automatically on Ubuntu arm64 because this setup has not verified their official package architecture. Use their download pages to check current support before installing manually. Firefox's official Snap is supported on both amd64 and arm64. Ubuntu installations without a graphical session skip desktop apps and Tailscale setup and say so; run `make desktop-apps` from a desktop session to retry. If Ubuntu's Snap service is unavailable, the Snap apps fail visibly while apt and direct-download apps are still attempted. Setup reports failures and exits nonzero rather than claiming that missing apps were installed.
+
+OpenAI's current ChatGPT desktop app includes a Codex mode, according to [OpenAI's desktop quickstart](https://developers.openai.com/codex/app/); Homebrew recommends the `chatgpt` cask instead of the deprecated `codex-app` cask. OpenAI's current download page calls out macOS Apple Silicon, so check the vendor's current support before relying on Codex on an Intel Mac. This setup does not claim that a Linux Codex desktop app is available: no official Linux desktop package was verified. The GitHub Copilot app is a separate product from Microsoft Copilot and from GitHub Copilot CLI; this setup installs GitHub's official desktop app, not Microsoft Copilot.
+
+App sign-ins and data remain yours to manage. Setup never logs in, copies browser/app profiles, deletes apps or app data, or activates a VPN. On Mac, Homebrew can stop when an existing app conflicts with a cask or needs a manual migration; read its message and review that app yourself instead of deleting or replacing it blindly. Ubuntu apt repository files that already exist but differ from the vendor's documented entries also require manual review. Obsidian files without this setup's marker or exact launcher entry are left untouched and reported as conflicts.
 
 For the one-time update that moves internal helpers into `scripts/`, pull the change before running the update target:
 
@@ -63,7 +86,7 @@ For Codex, bootstrap installs the CLI but does not configure a company gateway. 
 
 ## Developing safely
 
-Live links should point to a normal checkout that will stay in place, not a temporary Git worktree. `make install`, `make bootstrap` and `make update` refuse linked worktrees before changing anything. Dry runs are allowed; `make pull-settings` only copies settings into the checkout. Use the normal checkout to install the finished changes.
+Live links should point to a normal checkout that will stay in place, not a temporary Git worktree. `make install`, `make bootstrap`, `make update` and `make desktop-apps` refuse linked worktrees before changing anything. Dry runs are allowed; `make pull-settings` only copies settings into the checkout. Use the normal checkout to install the finished changes.
 
 To try a real install safely, create a **separate clone**, set `HOME` to a new empty directory reserved for the test, and run `./install.sh` there. Do not remove that clone until you are finished inspecting the test home: its links point to the clone. Never run a real bootstrap in a test home; it also installs system packages. `make test` runs isolated tests without touching your live configuration.
 
