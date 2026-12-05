@@ -36,6 +36,14 @@ EOF
 for command in xcode-select dpkg; do
   printf '#!/bin/sh\nexit 0\n' > "$scratch/bin/$command"
 done
+for command in sudo apt apt-get snap curl; do
+  cat > "$scratch/bin/$command" <<'EOF'
+#!/bin/sh
+name=${0##*/}
+printf 'blocked %s\n' "$name" >> "$TEST_CALLS"
+exit 97
+EOF
+done
 for script in check-worktree agent-cli deployment-tools install; do
   cat > "$scratch/fixture/$script.sh" <<'EOF'
 #!/bin/sh
@@ -57,6 +65,10 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 assert_contains() { grep -qF "$2" "$1" || fail "expected $2"; }
 assert_absent() { ! grep -qF "$2" "$1" || fail "unexpected $2"; }
 assert_calls() { diff -u "$scratch/expected" "$TEST_CALLS" || fail "unexpected command order"; }
+for command in brew sudo apt apt-get snap curl uname dpkg; do
+  resolved="$(command -v "$command")"
+  case "$resolved" in "$scratch/bin/"*) ;; *) fail "$command is not isolated by a test stub" ;; esac
+done
 
 export TEST_OS=Darwin
 if TEST_FAIL_APPS=1 "$scratch/fixture/bootstrap.sh" >"$scratch/out" 2>&1; then

@@ -18,7 +18,7 @@ Run `make doctor` for a read-only, local check of representative tools, Git sign
 
 ## Keeping up to date
 
-`make update` pulls the latest repo, updates the tools, agent CLIs and desktop apps, relinks the files and shows which private values are due for rotation. Desktop-app update errors are reported after the other update steps finish. Retry with `make desktop-apps`.
+`make update` pulls the latest repo, updates the tools, agent CLIs and desktop apps, relinks the files and shows which private values are due for rotation. Desktop-app update errors are reported after the other update steps finish. If Ubuntu's apt index refresh fails, apt-managed apps and the GitHub Copilot `.deb` are skipped rather than installed against stale package information; independent Snap and AppImage updates are still attempted. Retry with `make desktop-apps`.
 
 ## Desktop apps
 
@@ -32,8 +32,8 @@ On Ubuntu, `make bootstrap` installs official packages where the vendor's curren
 | Signal | [Signal's signed apt repository](https://signal.org/download/linux/) on amd64 only. |
 | Telegram | [Telegram's verified Snap](https://snapcraft.io/telegram-desktop) on amd64. |
 | Claude Desktop | [Anthropic's signed apt repository](https://code.claude.com/docs/en/desktop-linux) on Ubuntu 22.04+ amd64 or arm64. Linux support is beta. Cowork needs optional QEMU/KVM packages and hardware virtualization; setup does not add or enable those. |
-| GitHub Copilot app | GitHub's [official latest `.deb` release](https://github.com/github/app/releases/latest) for amd64 or arm64, installed using the package manager. It has no apt repository or built-in update route verified here; `make update` downloads and installs the latest release package. See [GitHub's app setup guide](https://docs.github.com/en/copilot/get-started/quickstart-copilot-app). |
-| Obsidian | Official x64 or arm64 [AppImage](https://obsidian.md/download), installed under `~/.local/share/dotfiles-desktop-apps/` and updated from [Obsidian's release repository](https://github.com/obsidianmd/obsidian-releases/releases/latest) by `make update`. |
+| GitHub Copilot app | GitHub's [official latest `.deb` release](https://github.com/github/app/releases/latest) for amd64 or arm64 (amd64 maps to GitHub's `x64` asset). It has no apt repository or built-in update route verified here; `make update` downloads and installs the latest release package. See [GitHub's app setup guide](https://docs.github.com/en/copilot/get-started/quickstart-copilot-app). |
+| Obsidian | Official x64 or arm64 [AppImage](https://obsidian.md/download), installed under `~/.local/share/dotfiles-desktop-apps/` with an applications-menu launcher. `make update` checks that the release link belongs to [Obsidian's official release repository](https://github.com/obsidianmd/obsidian-releases/releases/latest) and only replaces files marked as managed by this setup. |
 | Tailscale | Tailscale's [signed Ubuntu apt repository](https://tailscale.com/docs/install/linux) on amd64 or arm64. The client is installed but is not activated; run `sudo tailscale up` yourself only when ready to join a tailnet. |
 | Firefox | Mozilla's [verified Snap](https://snapcraft.io/firefox) on amd64. |
 
@@ -41,7 +41,7 @@ Slack, Signal, Telegram and Firefox are not installed automatically on Ubuntu ar
 
 OpenAI's current ChatGPT desktop app includes a Codex mode, according to [OpenAI's desktop quickstart](https://developers.openai.com/codex/app/); Homebrew recommends the `chatgpt` cask instead of the deprecated `codex-app` cask. OpenAI's current download page calls out macOS Apple Silicon, so check the vendor's current support before relying on Codex on an Intel Mac. This setup does not claim that a Linux Codex desktop app is available: no official Linux desktop package was verified. The GitHub Copilot app is a separate product from Microsoft Copilot and from GitHub Copilot CLI; this setup installs GitHub's official desktop app, not Microsoft Copilot.
 
-App sign-ins and data remain yours to manage. Setup never logs in, copies browser/app profiles, deletes apps or app data, or activates a VPN. On Mac, Homebrew can stop when an existing app conflicts with a cask or needs a manual migration; read its message and review that app yourself instead of deleting or replacing it blindly. Ubuntu apt repository files that already exist but differ from the vendor's documented entries also require manual review.
+App sign-ins and data remain yours to manage. Setup never logs in, copies browser/app profiles, deletes apps or app data, or activates a VPN. On Mac, Homebrew can stop when an existing app conflicts with a cask or needs a manual migration; read its message and review that app yourself instead of deleting or replacing it blindly. Ubuntu apt repository files that already exist but differ from the vendor's documented entries also require manual review. Obsidian files without this setup's marker or exact launcher entry are left untouched and reported as conflicts.
 
 Bootstrap installs the latest LTS Node with fnm for the deployment CLIs. To make that version the default, run `fnm default lts-latest`, then open a new zsh shell. Its `node` should come from fnm, even if Homebrew also has Node installed. Project version files can select a different Node version.
 

@@ -46,15 +46,26 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 if [ "$mode" = directory ]; then
+  for destination in "$@"; do
+    case "$destination" in "$HOME"/*|"$TEST_SYSTEM_ROOT"/*) ;; *) exit 97 ;; esac
+  done
   mkdir -p "$@"
 else
   source=$1
   destination=$2
+  case "$destination" in "$HOME"/*|"$TEST_SYSTEM_ROOT"/*) ;; *) exit 97 ;; esac
   mkdir -p "$(dirname "$destination")"
   cp "$source" "$destination"
   chmod 755 "$destination"
 fi
 EOF
+for command in apt apt-get brew; do
+  cat > "$scratch/bin/$command" <<'EOF'
+#!/bin/sh
+printf 'BLOCKED %s %s\n' "$(basename "$0")" "$*" >> "$TEST_CALLS"
+exit 97
+EOF
+done
 cat > "$scratch/bin/snap" <<'EOF'
 #!/bin/sh
 if [ "$1" = list ]; then
@@ -89,6 +100,7 @@ while [ "$#" -gt 0 ]; do
 done
 printf 'curl %s\n' "$url" >> "$TEST_CALLS"
 [ -n "$output" ] || exit 2
+case "$output" in "$TEST_FIXTURE_ROOT"/*) ;; *) exit 97 ;; esac
 case "$url" in
   *claude-desktop/key.asc) printf 'CLAUDE KEY\n' > "$output" ;;
   *updates.signal.org/desktop/apt/keys.asc) printf 'SIGNAL KEY\n' > "$output" ;;
@@ -112,12 +124,14 @@ SIGNAL_SOURCE
     printf 'synthetic Copilot package\n' > "$output"
     ;;
   *api.github.com/repos/obsidianmd/obsidian-releases/releases/latest)
-    cat > "$output" <<'OBSIDIAN_JSON'
-{"tag_name":"v1.0.0","assets":[{"name":"Obsidian-1.0.0.AppImage","browser_download_url":"https://github.com/obsidianmd/obsidian-releases/releases/download/v1.0.0/Obsidian-1.0.0.AppImage"},{"name":"Obsidian-1.0.0-arm64.AppImage","browser_download_url":"https://github.com/obsidianmd/obsidian-releases/releases/download/v1.0.0/Obsidian-1.0.0-arm64.AppImage"}]}
-OBSIDIAN_JSON
+    version="${TEST_OBSIDIAN_VERSION:-1.0.0}"
+    host="${TEST_OBSIDIAN_HOST:-github.com}"
+    printf '{"tag_name":"v%s","assets":[{"name":"Obsidian-%s.AppImage","browser_download_url":"https://%s/obsidianmd/obsidian-releases/releases/download/v%s/Obsidian-%s.AppImage"},{"name":"Obsidian-%s-arm64.AppImage","browser_download_url":"https://%s/obsidianmd/obsidian-releases/releases/download/v%s/Obsidian-%s-arm64.AppImage"}]}\n' \
+      "$version" "$version" "$host" "$version" "$version" \
+      "$version" "$host" "$version" "$version" > "$output"
     ;;
-  *obsidian-releases/releases/download/*AppImage)
-    printf 'synthetic Obsidian AppImage\n' > "$output"
+  https://github.com/obsidianmd/obsidian-releases/releases/download/*AppImage)
+    printf 'synthetic Obsidian %s AppImage\n' "${TEST_OBSIDIAN_VERSION:-1.0.0}" > "$output"
     ;;
   *) echo "Unexpected download URL" >&2; exit 2 ;;
 esac
@@ -143,6 +157,7 @@ case " $* " in
         *) shift ;;
       esac
     done
+    case "$output" in "$TEST_FIXTURE_ROOT"/*) ;; *) exit 97 ;; esac
     printf 'synthetic binary key\n' > "$output"
     ;;
 esac
@@ -152,6 +167,7 @@ export HOME="$scratch/home"
 export PATH="$scratch/bin:/usr/bin:/bin"
 export TEST_CALLS="$scratch/calls"
 export TEST_SYSTEM_ROOT="$scratch/system"
+export TEST_FIXTURE_ROOT="$scratch/fixture"
 export DESKTOP_APPS_SYSTEM_ROOT="$scratch/system"
 export DESKTOP_APPS_OS_RELEASE="$scratch/ubuntu-release"
 export DISPLAY=:99 WAYLAND_DISPLAY=
@@ -160,11 +176,15 @@ export TEST_ARCH=amd64 TEST_INSTALLED='' TEST_SNAP_INSTALLED='' TEST_SNAPD_AVAIL
 fail() { echo "FAIL: $*" >&2; exit 1; }
 assert_contains() { grep -qF "$2" "$1" || fail "expected $2"; }
 assert_absent() { ! grep -qF "$2" "$1" || fail "unexpected $2"; }
+for command in sudo apt apt-get snap brew curl gpg install dpkg dpkg-query uname; do
+  resolved="$(command -v "$command")"
+  case "$resolved" in "$scratch/bin/"*) ;; *) fail "$command is not isolated by a test stub" ;; esac
+done
 
 # Dry runs identify architecture-specific packages and never reach wrappers.
 "$scratch/fixture/desktop-apps.sh" install --dry-run > "$scratch/out" 2>&1 ||
   fail "amd64 dry run failed"
-assert_contains "$scratch/out" "GitHub-Copilot-linux-amd64.deb"
+assert_contains "$scratch/out" "GitHub-Copilot-linux-x64.deb"
 assert_contains "$scratch/out" "Obsidian x64 AppImage"
 assert_contains "$scratch/out" "snap install slack"
 [[ ! -e "$TEST_CALLS" ]] || fail "dry run called package or network tools"
@@ -201,14 +221,79 @@ for expected in \
   "sudo apt-get install -y --no-install-recommends claude-desktop" \
   "sudo apt-get install -y --no-install-recommends signal-desktop" \
   "sudo apt-get install -y --no-install-recommends tailscale" \
-  "GitHub-Copilot-linux-amd64.deb" \
+  "GitHub-Copilot-linux-x64.deb" \
   "Obsidian-1.0.0.AppImage"; do
   assert_contains "$TEST_CALLS" "$expected"
 done
 assert_absent "$TEST_CALLS" "tailscale up"
-[[ -L "$HOME/.local/bin/obsidian" ]] || fail "Obsidian command link was not created"
+launcher="$HOME/.local/share/applications/obsidian.desktop"
+marker="$HOME/.local/share/dotfiles-desktop-apps/obsidian/.managed-by-dotfiles-desktop-apps"
+assert_contains "$launcher" "# Managed by desktop-apps.sh for Obsidian."
+assert_contains "$launcher" "Exec=\"$HOME/.local/share/dotfiles-desktop-apps/obsidian/Obsidian.AppImage\" %U"
+[[ -f "$marker" ]] || fail "Obsidian managed-app marker was not created"
 [[ -x "$HOME/.local/share/dotfiles-desktop-apps/obsidian/Obsidian.AppImage" ]] ||
   fail "Obsidian AppImage was not installed"
+assert_contains "$HOME/.local/share/dotfiles-desktop-apps/obsidian/Obsidian.AppImage" \
+  "synthetic Obsidian 1.0.0 AppImage"
+
+# Updates replace only the marked app binary and retain its owned launcher.
+export TEST_OBSIDIAN_VERSION=2.0.0
+: > "$TEST_CALLS"
+"$scratch/fixture/desktop-apps.sh" update > "$scratch/out" 2>&1 ||
+  fail "managed Obsidian update failed"
+assert_contains "$TEST_CALLS" "https://github.com/obsidianmd/obsidian-releases/releases/download/v2.0.0/Obsidian-2.0.0.AppImage"
+assert_contains "$HOME/.local/share/dotfiles-desktop-apps/obsidian/Obsidian.AppImage" \
+  "synthetic Obsidian 2.0.0 AppImage"
+assert_contains "$launcher" "Name=Obsidian"
+
+# Unmarked app folders and desktop launchers are preserved and refused.
+app_conflict_home="$scratch/home-app-conflict"
+mkdir -p "$app_conflict_home/.local/share/dotfiles-desktop-apps/obsidian"
+printf 'user app data\n' > "$app_conflict_home/.local/share/dotfiles-desktop-apps/obsidian/Obsidian.AppImage"
+export HOME="$app_conflict_home"
+: > "$TEST_CALLS"
+if "$scratch/fixture/desktop-apps.sh" install > "$scratch/out" 2>&1; then
+  fail "an unmarked Obsidian app directory was overwritten"
+fi
+assert_contains "$scratch/out" "is not marked as managed"
+assert_contains "$HOME/.local/share/dotfiles-desktop-apps/obsidian/Obsidian.AppImage" "user app data"
+assert_absent "$TEST_CALLS" "api.github.com/repos/obsidianmd/obsidian-releases"
+
+launcher_conflict_home="$scratch/home-launcher-conflict"
+mkdir -p "$launcher_conflict_home/.local/share/applications"
+printf 'user launcher data\n' > "$launcher_conflict_home/.local/share/applications/obsidian.desktop"
+export HOME="$launcher_conflict_home"
+: > "$TEST_CALLS"
+if "$scratch/fixture/desktop-apps.sh" install > "$scratch/out" 2>&1; then
+  fail "an unmarked Obsidian launcher was overwritten"
+fi
+assert_contains "$scratch/out" "is not the launcher created by this setup"
+assert_contains "$HOME/.local/share/applications/obsidian.desktop" "user launcher data"
+assert_absent "$TEST_CALLS" "api.github.com/repos/obsidianmd/obsidian-releases"
+export HOME="$scratch/home"
+
+# A release API URL that points outside Obsidian's official release repository
+# is rejected before that asset is fetched.
+export TEST_OBSIDIAN_HOST=downloads.example
+: > "$TEST_CALLS"
+if "$scratch/fixture/desktop-apps.sh" update > "$scratch/out" 2>&1; then
+  fail "an external Obsidian AppImage URL was accepted"
+fi
+assert_contains "$scratch/out" "no valid official x64 AppImage URL"
+assert_absent "$TEST_CALLS" "https://downloads.example/"
+unset TEST_OBSIDIAN_HOST TEST_OBSIDIAN_VERSION
+
+# A stale apt index is never used for vendor apps; independent downloads still run.
+: > "$TEST_CALLS"
+if TEST_FAIL_COMMAND='apt-get update' "$scratch/fixture/desktop-apps.sh" update > "$scratch/out" 2>&1; then
+  fail "apt update failure was reported as success"
+fi
+assert_contains "$scratch/out" "apt-get update failed; package installs were skipped"
+for package in claude-desktop signal-desktop tailscale; do
+  assert_absent "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends $package"
+done
+assert_absent "$TEST_CALLS" "GitHub-Copilot-linux-x64.deb"
+assert_contains "$TEST_CALLS" "Obsidian-1.0.0.AppImage"
 
 # An unexpected existing apt source is preserved, and other apps continue.
 claude_source="$TEST_SYSTEM_ROOT/etc/apt/sources.list.d/claude-desktop.list"
@@ -274,6 +359,13 @@ cat > "$update_dir/bin/uname" <<'EOF'
 #!/bin/sh
 printf 'Linux\n'
 EOF
+for command in sudo apt apt-get snap curl; do
+  cat > "$update_dir/bin/$command" <<'EOF'
+#!/bin/sh
+printf 'BLOCKED %s %s\n' "$(basename "$0")" "$*" >> "$TEST_UPDATE_CALLS"
+exit 97
+EOF
+done
 for script in check-worktree agent-cli deployment-tools install secrets desktop-apps; do
   cat > "$update_dir/$script.sh" <<'EOF'
 #!/bin/sh
@@ -284,6 +376,10 @@ printf '\n' >> "$TEST_UPDATE_CALLS"
 EOF
 done
 chmod +x "$update_dir/bin/"* "$update_dir/"*.sh
+for command in git brew sudo apt apt-get snap curl uname; do
+  resolved="$(PATH="$update_dir/bin:/usr/bin:/bin" command -v "$command")"
+  case "$resolved" in "$update_dir/bin/"*) ;; *) fail "$command is not stubbed for Makefile fixture" ;; esac
+done
 export TEST_UPDATE_CALLS="$scratch/update-calls"
 if TEST_FAIL_UPDATE_APPS=1 PATH="$update_dir/bin:/usr/bin:/bin" \
   make -C "$update_dir" update > "$scratch/out" 2>&1; then

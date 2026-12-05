@@ -167,6 +167,27 @@ prepare_repo() {
   return 0
 }
 
+obsidian_paths_ready() {
+  if [[ -e $obsidian_dir || -L $obsidian_dir ]]; then
+    if [[ -L $obsidian_dir || ! -d $obsidian_dir || ! -f $marker_path || -L $marker_path ]] ||
+       ! cmp -s "$work/obsidian.managed" "$marker_path"; then
+      fail_app "Obsidian" "$obsidian_dir is not marked as managed by this setup"
+      return 1
+    fi
+  fi
+  if [[ -L $app_path || ( -e $app_path && ! -f $app_path ) ]]; then
+    fail_app "Obsidian" "$app_path is not a regular managed file"
+    return 1
+  fi
+  if [[ -e $launcher_path || -L $launcher_path ]]; then
+    if [[ -L $launcher_path ]] || ! cmp -s "$work/obsidian.desktop" "$launcher_path"; then
+      fail_app "Obsidian" "$launcher_path is not the launcher created by this setup"
+      return 1
+    fi
+  fi
+  return 0
+}
+
 if ! $desktop_available; then
   manual_app "Slack, Signal, Telegram, Claude Desktop, GitHub Copilot, Obsidian and Firefox" \
     "no graphical session was detected; run make desktop-apps after opening an Ubuntu desktop"
@@ -253,22 +274,33 @@ else
       echo "Tailscale is already installed."
     fi
 
-    if ((${#apt_ready[@]})); then
-      if ! run sudo apt-get update; then
-        fail_app "Ubuntu apt apps" "apt-get update failed; package installs will still be attempted"
+    apt_refresh_ok=true
+    if run sudo apt-get update; then
+      if ((${#apt_ready[@]})); then
+        for apt_app in "${apt_ready[@]}"; do
+          run sudo apt-get install -y --no-install-recommends "$apt_app" ||
+            fail_app "$apt_app" "apt installation or update failed"
+        done
       fi
-      for apt_app in "${apt_ready[@]}"; do
-        run sudo apt-get install -y --no-install-recommends "$apt_app" ||
-          fail_app "$apt_app" "apt installation or update failed"
-      done
+    else
+      apt_refresh_ok=false
+      fail_app "Ubuntu apt apps" "apt-get update failed; package installs were skipped"
+      echo "Skipping apt installations because repository metadata could not be refreshed." >&2
     fi
 
     # GitHub distributes the official desktop app as a standalone .deb. It has
     # no verified apt repository, so each run fetches and installs the latest
     # release from GitHub's own release assets.
-    copilot_asset="https://github.com/github/app/releases/latest/download/GitHub-Copilot-linux-$arch.deb"
+    case "$arch" in
+      amd64) copilot_arch=x64 ;;
+      arm64) copilot_arch=arm64 ;;
+      *) copilot_arch="" ;;
+    esac
+    copilot_asset="https://github.com/github/app/releases/latest/download/GitHub-Copilot-linux-$copilot_arch.deb"
     copilot_deb="$work/github-copilot.deb"
-    if $dry_run; then
+    if ! $apt_refresh_ok; then
+      fail_app "GitHub Copilot app" "installation was skipped because apt-get update failed"
+    elif $dry_run; then
       run curl -fL "$copilot_asset" -o "$copilot_deb"
       run sudo apt-get install -y --no-install-recommends "$copilot_deb"
     elif curl -fL "$copilot_asset" -o "$copilot_deb"; then
@@ -285,47 +317,102 @@ else
     [[ $arch != arm64 ]] || obsidian_arch=arm64
     obsidian_api="$work/obsidian-release.json"
     obsidian_app="$work/obsidian.AppImage"
+    obsidian_dir="$HOME/.local/share/dotfiles-desktop-apps/obsidian"
+    app_path="$obsidian_dir/Obsidian.AppImage"
+    marker_path="$obsidian_dir/.managed-by-dotfiles-desktop-apps"
+    launcher_dir="$HOME/.local/share/applications"
+    launcher_path="$launcher_dir/obsidian.desktop"
+    marker_content="Managed by desktop-apps.sh for Obsidian."
+    launcher_contents="$(python3 - "$app_path" <<'PY'
+import sys
+
+def quote_exec(value: str) -> str:
+    """Quote an executable path for a desktop entry's Exec field.
+
+    Args:
+        value: Absolute executable path to show in the launcher.
+
+    Returns:
+        The path with desktop-entry quoting and escaping applied.
+
+    Examples:
+        >>> quote_exec("/home/user/Obsidian App.AppImage")
+        '"/home/user/Obsidian App.AppImage"'
+    """
+    escaped = value.replace("\\", "\\\\").replace('"', '\\"')
+    return f'"{escaped}"'
+
+
+print("# Managed by desktop-apps.sh for Obsidian.")
+print("[Desktop Entry]")
+print("Type=Application")
+print("Name=Obsidian")
+print(f"Exec={quote_exec(sys.argv[1])} %U")
+print("Icon=applications-office")
+print("Terminal=false")
+print("Categories=Office;")
+PY
+)"
+    if ! $dry_run; then
+      printf '%s\n' "$marker_content" > "$work/obsidian.managed"
+      printf '%s\n' "$launcher_contents" > "$work/obsidian.desktop"
+    fi
     obsidian_url=""
     if $dry_run; then
       run curl -fL https://api.github.com/repos/obsidianmd/obsidian-releases/releases/latest -o "$obsidian_api"
       echo "  would select the official Obsidian $obsidian_arch AppImage from latest release metadata"
-      run install -D -m 0755 "$obsidian_app" "$HOME/.local/share/dotfiles-desktop-apps/obsidian/Obsidian.AppImage"
-    elif curl -fsSL https://api.github.com/repos/obsidianmd/obsidian-releases/releases/latest -o "$obsidian_api"; then
-      obsidian_url="$(python3 - "$obsidian_api" "$obsidian_arch" <<'PY'
+      run install -D -m 0755 "$obsidian_app" "$app_path"
+      run install -D -m 0644 "$work/obsidian.desktop" "$launcher_path"
+    elif obsidian_paths_ready; then
+      if curl -fsSL https://api.github.com/repos/obsidianmd/obsidian-releases/releases/latest -o "$obsidian_api"; then
+        obsidian_url="$(python3 - "$obsidian_api" "$obsidian_arch" <<'PY'
 import json
 import sys
 from pathlib import Path
+from urllib.parse import quote, urlsplit
 
 release = json.loads(Path(sys.argv[1]).read_text())
-tag = release.get("tag_name", "").removeprefix("v")
+tag = release.get("tag_name", "")
+version = tag.removeprefix("v")
 suffix = "-arm64.AppImage" if sys.argv[2] == "arm64" else ".AppImage"
-asset_name = f"Obsidian-{tag}{suffix}"
+asset_name = f"Obsidian-{version}{suffix}"
+expected_path = (
+    f"/obsidianmd/obsidian-releases/releases/download/"
+    f"{quote(tag, safe='')}/{asset_name}"
+)
 for asset in release.get("assets", []):
     if asset.get("name") == asset_name:
-        print(asset.get("browser_download_url", ""))
+        url = asset.get("browser_download_url", "")
+        parsed = urlsplit(url)
+        if (
+            parsed.scheme == "https"
+            and parsed.netloc == "github.com"
+            and parsed.path == expected_path
+            and not parsed.query
+            and not parsed.fragment
+        ):
+            print(url)
         break
 PY
 )"
-      if [[ -z $obsidian_url ]]; then
-        fail_app "Obsidian" "the official latest release has no $obsidian_arch AppImage"
-      elif curl -fL "$obsidian_url" -o "$obsidian_app"; then
-        app_path="$HOME/.local/share/dotfiles-desktop-apps/obsidian/Obsidian.AppImage"
-        launcher="$HOME/.local/bin/obsidian"
-        if [[ -e $launcher && ! -L $launcher ]] ||
-           { [[ -L $launcher ]] && [[ $(readlink "$launcher") != "$app_path" ]]; }; then
-          fail_app "Obsidian" "$launcher already exists and is not managed by this setup"
-        elif run install -D -m 0755 "$obsidian_app" "$app_path" &&
-             run install -d "$HOME/.local/bin" &&
-             run ln -sfn "$app_path" "$launcher"; then
-          echo "Obsidian AppImage installed at $app_path."
+        if [[ -z $obsidian_url ]]; then
+          fail_app "Obsidian" "the latest release has no valid official $obsidian_arch AppImage URL"
+        elif curl -fL "$obsidian_url" -o "$obsidian_app"; then
+          if [[ ! -e $marker_path ]] &&
+             ! run install -D -m 0644 "$work/obsidian.managed" "$marker_path"; then
+            fail_app "Obsidian" "could not create the managed-app marker"
+          elif run install -D -m 0755 "$obsidian_app" "$app_path" &&
+               { [[ -e $launcher_path ]] || run install -D -m 0644 "$work/obsidian.desktop" "$launcher_path"; }; then
+            echo "Obsidian AppImage and desktop launcher installed."
+          else
+            fail_app "Obsidian" "could not install its official AppImage and launcher"
+          fi
         else
-          fail_app "Obsidian" "could not install its official AppImage"
+          fail_app "Obsidian" "could not download its official AppImage"
         fi
       else
-        fail_app "Obsidian" "could not download its official AppImage"
+        fail_app "Obsidian" "could not read the official latest release metadata"
       fi
-    else
-      fail_app "Obsidian" "could not read the official latest release metadata"
     fi
   else
     manual_app "Claude Desktop, Signal, Tailscale, GitHub Copilot and Obsidian" \

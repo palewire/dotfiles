@@ -8,6 +8,7 @@ set -euo pipefail
 # changes are tested. Restrict Git's configuration and clean up even on failure.
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 scratch="$repo/tests/.setup-test-$$"
+real_git="$(command -v git)"
 mkdir "$scratch"
 trap 'rm -rf "$scratch"' EXIT
 export HOME="$scratch/home" GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
@@ -37,14 +38,33 @@ assert_absent() { ! grep -qF "$2" "$1" || fail "unexpected $2"; }
 
 # Replace commands that might change packages or contact a service with
 # recorders. A fake private config also records whether it was sourced.
-for cmd in curl sudo xcode-select dpkg; do
+for cmd in curl sudo apt apt-get snap brew xcode-select dpkg; do
   # The test command expands TEST_CALLS when it runs, not when it is created.
   # shellcheck disable=SC2016
   printf '#!/bin/sh\nprintf "%%s\\n" "%s" >> "$TEST_CALLS"\nexit 1\n' "$cmd" > "$scratch/bin/$cmd"
   chmod +x "$scratch/bin/$cmd"
 done
+cat > "$scratch/bin/git" <<'EOF'
+#!/bin/sh
+case " $* " in
+  *" pull "*|*" fetch "*|*" push "*|*" clone "*|*" submodule update "*)
+    printf 'blocked git %s\n' "$*" >> "$TEST_CALLS"
+    exit 97
+    ;;
+esac
+exec "$TEST_REAL_GIT" "$@"
+EOF
+chmod +x "$scratch/bin/git"
 export TEST_CALLS="$scratch/calls"
+export TEST_REAL_GIT="$real_git"
 export PATH="$scratch/bin:$PATH"
+for command in curl sudo apt apt-get snap brew git; do
+  resolved="$(command -v "$command")"
+  case "$resolved" in
+    "$scratch/bin/"*) ;;
+    *) echo "FAIL: unsafe $command command resolution" >&2; exit 1 ;;
+  esac
+done
 printf 'touch "%s"\n' "$scratch/sourced" > "$HOME/.zshrc.local"
 
 # Linked worktrees must refuse every operation that could relink the live home,
@@ -121,7 +141,7 @@ rm "$HOME/.byobu/.tmux.conf.bak"
 "$scratch/main/install.sh" >"$scratch/out" 2>&1 || fail "repeat install failed"
 [[ "$(cat "$HOME/.config/ghostty/config.bak")" == original ]] || fail "repeat install changed backup"
 [[ -f "$HOME/.gitconfig" && ! -L "$HOME/.gitconfig" ]] || fail "private git config was not created"
-[[ ! -e "$HOME/doctor.sh" && ! -e "$HOME/check-worktree.sh" && ! -e "$HOME/agent-cli.sh" && ! -e "$HOME/deployment-tools.sh" ]] || fail "utility scripts were linked"
+[[ ! -e "$HOME/doctor.sh" && ! -e "$HOME/check-worktree.sh" && ! -e "$HOME/agent-cli.sh" && ! -e "$HOME/deployment-tools.sh" && ! -e "$HOME/desktop-apps.sh" ]] || fail "utility scripts were linked"
 
 # Run the CI install step with an inherited XDG path outside its new home.
 # Replace only its home creation with a directory inside this test's scratch.
