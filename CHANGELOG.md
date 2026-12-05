@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The Claude Code gateway example now uses a placeholder; set your company gateway address in `~/.zshrc.local`.
 - Turned the new Mac setup notes into a checklist that covers work backups, company access, private credentials and verifying the new Mac before retiring the old one.
 
 ### Fixed
