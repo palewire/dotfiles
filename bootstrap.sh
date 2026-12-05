@@ -7,7 +7,7 @@
 #   ./bootstrap.sh --dry-run  say what would happen, change nothing
 #
 # Steps: basic packages, Homebrew, oh-my-zsh, the tools in
-# the Brewfile, then ./install.sh to link the dotfiles.
+# the Brewfile, the coding-agent CLIs, then ./install.sh to link the dotfiles.
 set -euo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -69,6 +69,10 @@ if [[ -n $brew_bin ]]; then
   if [[ $os == mac ]]; then run brew bundle --file="$repo/Brewfile.mac"; fi
 else echo "Homebrew not available (dry run), skipping."; fi
 
+step "Coding-agent CLIs"
+if $dry_run; then "$repo/agent-cli.sh" install --dry-run
+else "$repo/agent-cli.sh" install; fi
+
 step "Link the dotfiles and install the zsh plugins"
 if $dry_run; then "$repo/install.sh" --dry-run | sed 's/^/  /'; else "$repo/install.sh"; fi
 
@@ -78,5 +82,6 @@ echo "  2. Create ~/.zshrc.local and ~/.gitconfig.local with your private and wo
 echo "  2b. Install Node with fnm: fnm install --lts && fnm default lts-latest"
 echo "  2c. Install Ruby with mise: mise settings add idiomatic_version_file_enable_tools ruby && mise use --global ruby@4.0"
 echo "  3. Sign in to GitHub:              gh auth login"
+echo "  3b. Sign in to the coding-agent CLIs when ready (see README); setup does not sign in."
 echo "  4. Import your GPG key so signed commits work"
 echo "  5. Turn on the commit checks:      cd $repo && uvx pre-commit install"

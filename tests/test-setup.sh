@@ -13,7 +13,7 @@ trap 'rm -rf "$scratch"' EXIT
 export HOME="$scratch/home" GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
 mkdir -p "$HOME" "$scratch/main" "$scratch/bin"
 git -C "$repo" archive HEAD | tar -xf - -C "$scratch/main"
-for f in install.sh bootstrap.sh check-worktree.sh doctor.sh secrets.sh Makefile; do
+for f in install.sh bootstrap.sh agent-cli.sh check-worktree.sh doctor.sh secrets.sh Makefile; do
   cp "$repo/$f" "$scratch/main/$f"
 done
 chmod +x "$scratch/main/"*.sh
@@ -78,7 +78,7 @@ rm "$HOME/.zshrc.local"
 "$scratch/main/install.sh" >"$scratch/out" 2>&1 || fail "normal checkout install failed"
 [[ "$(readlink "$HOME/.zshrc")" == "$scratch/main/.zshrc" ]] || fail "normal checkout did not link"
 [[ -f "$HOME/.gitconfig" && ! -L "$HOME/.gitconfig" ]] || fail "private git config was not created"
-[[ ! -e "$HOME/doctor.sh" && ! -e "$HOME/check-worktree.sh" ]] || fail "utility scripts were linked"
+[[ ! -e "$HOME/doctor.sh" && ! -e "$HOME/check-worktree.sh" && ! -e "$HOME/agent-cli.sh" ]] || fail "utility scripts were linked"
 
 # Replace tools and Git settings with predictable stand-ins. They emit a fake
 # private value so the tests can detect accidental disclosure, and uname lets

@@ -11,6 +11,7 @@ update: ## Pull the latest repo, update the tools, relink, and show which secret
 	git pull --ff-only
 	brew bundle --file=Brewfile
 	[ "$$(uname -s)" != Darwin ] || brew bundle --file=Brewfile.mac
+	./agent-cli.sh update
 	./install.sh
 	./secrets.sh list
 
@@ -32,6 +33,7 @@ doctor: ## Check setup without changing it or showing private values
 
 test: ## Run setup safety tests
 	./tests/test-setup.sh
+	./tests/test-agent-cli.sh
 
 lint: ## Scan for secrets, check shell scripts and check .zshrc syntax
 	uvx pre-commit run --all-files

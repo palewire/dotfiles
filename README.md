@@ -10,17 +10,25 @@ cd ~/Code/dotfiles
 make bootstrap
 ```
 
-`make bootstrap` works on macOS and Ubuntu and is safe to run again. It installs the basic packages, Homebrew, oh-my-zsh and its two plugins, and the tools in the `Brewfile`. Then it runs the installer. Run `./bootstrap.sh --dry-run` first to see what it would do. Anything already in your home folder is renamed to `NAME.bak`, never deleted.
+`make bootstrap` works on macOS and Ubuntu and is safe to run again. It installs the basic packages, Homebrew, oh-my-zsh and its two plugins, the tools in the `Brewfile`, and Claude Code, OpenAI Codex CLI and GitHub Copilot CLI. It then runs the dotfiles installer. Run `./bootstrap.sh --dry-run` first to see what it would do. Anything already in your home folder is renamed to `NAME.bak`, never deleted.
 
-When it finishes it lists the few things left to do by hand: make zsh your login shell, create `~/.zshrc.local` (see below), sign in with `gh auth login`, and import your GPG key.
+When it finishes it lists the few things left to do by hand: make zsh your login shell, create `~/.zshrc.local` (see below), sign in with `gh auth login`, choose when to sign in to the coding-agent CLIs, and import your GPG key. Setup does not start those CLIs or sign in for you.
 
 Run `make doctor` for a read-only, local check of representative tools, Git signing, sign-in information and custom certificate settings. It does not show private values, sign in, contact services, or check every tool. `FAIL` means a checked tool or setting is broken or missing and makes the command exit unsuccessfully. `NOT CONFIGURED` means a checked setting was not found; `NOT VERIFIED` means it could not be confirmed without further checks. Neither proves a sign-in, signing key or certificate works. A custom certificate is optional; the check does not inspect system trust.
 
 ## Keeping up to date
 
-`make update` pulls the latest repo, updates the tools, relinks the files and shows which private values are due for rotation.
+`make update` pulls the latest repo, updates the tools and agent CLIs, relinks the files and shows which private values are due for rotation.
 
 After installing Node with `fnm install --lts` and `fnm default lts-latest`, open a new zsh shell. Its `node` should come from fnm, even if Homebrew also has Node installed. Project version files can select a different Node version.
+
+## Coding-agent CLIs
+
+`make bootstrap` installs the official standalone versions of Claude Code, Codex CLI and Copilot CLI on macOS and Linux. These installs do not use Node or npm, so switching Node versions does not hide the commands. `make update` runs the vendors' installers again to refresh them; you can also run `./agent-cli.sh update` without updating the rest of the machine. To see the installer commands without running them, use `./agent-cli.sh install --dry-run`.
+
+The installers download and run scripts from the vendors' official addresses: [Anthropic](https://claude.ai/install.sh), [OpenAI](https://chatgpt.com/codex/install.sh) and [GitHub](https://gh.io/copilot-install). Review those vendors' instructions and your organization's policies before installing or using an agent. Bootstrap does not sign in or start an agent session.
+
+After setup, start each CLI yourself (`claude`, `codex` or `copilot`) and follow its sign-in instructions; Copilot CLI uses `/login`. Use accounts and subscriptions approved for you. Sign-in can save credentials or session data on the machine, so do not copy agent sign-in folders, tokens or browser sessions into this public repo or another machine. Keep company gateway addresses and keys in private local configuration as described below, and follow your employer's rules about which agents may access work code. If Claude Code uses a company gateway, keep using the private `claude()` wrapper described in [Work settings](#work-settings-not-in-the-repo); never put the gateway URL or token in this repo.
 
 ## Developing safely
 
@@ -90,11 +98,11 @@ claude() {
 - [ ] Before moving, inventory work in every project: branches, stashes, untracked and ignored files, local datasets and notebooks. Back up needed files, databases and Docker volumes, and check that the backups can be opened or restored.
 - [ ] List apps and paid licenses. Export browser bookmarks and settings with the browser's own tools; on the new Mac, sign in and restore them. Don't copy browser profiles, cookies or active sessions.
 - [ ] Ask IT to confirm company device enrollment, VPN, SSO, MFA and approved developer tools for the new Mac.
-- [ ] Clone this repo and run `make bootstrap` to install the tools in `Brewfile` and apps in `Brewfile.mac`.
+- [ ] Clone this repo and run `make bootstrap` to install the tools, coding-agent CLIs and apps in `Brewfile.mac`.
 - [ ] Create `~/.gitconfig.local` and `~/.zshrc.local` by hand. Keep secrets out of this public repo; get fresh credentials where practical rather than blindly copying them. Store private values in your password manager and `~/.zshrc.local`.
 - [ ] Run the company's certificate tool on the new Mac to add `REQUESTS_CA_BUNDLE`, `NODE_EXTRA_CA_CERTS` and similar lines to `~/.zprofile`; don't copy those lines from the old Mac.
 - [ ] Review `~/.ssh`, `~/.gnupg`, `~/.aws` and project `.env` files. Reissue keys and credentials where practical; securely transfer only what you still need, outside this repo. For AWS, check access with `aws sts get-caller-identity --profile NAME`.
-- [ ] Install Node with `fnm install --lts` and `fnm default lts-latest`. For Ruby, run `mise settings add idiomatic_version_file_enable_tools ruby` and `mise use --global ruby@4.0`. Install Claude Code, then run `make install`.
+- [ ] Install Node with `fnm install --lts` and `fnm default lts-latest`. For Ruby, run `mise settings add idiomatic_version_file_enable_tools ruby` and `mise use --global ruby@4.0`. Run the coding-agent CLIs only after reviewing the sign-in and work-account guidance above, then run `make install`.
 - [ ] Sign in to GitHub with `gh auth login` and 1Password; turn on “Integrate with 1Password CLI” in Settings, Developer, then check `op account list`.
 - [ ] Test your work, apps, sign-ins, network access and developer tools on the new Mac. Keep the old Mac until everything you need works; then erase or return it using company instructions.
 

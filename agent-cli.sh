@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Install or refresh the standalone coding-agent CLIs.
+# Usage: ./agent-cli.sh install|update [--dry-run]
+set -euo pipefail
+
+mode=install
+dry_run=false
+for arg in "$@"; do
+  case "$arg" in
+    install|update) mode=$arg ;;
+    --dry-run) dry_run=true ;;
+    *) echo "Unknown option: $arg" >&2; exit 1 ;;
+  esac
+done
+
+case "$(uname -s)" in
+  Darwin|Linux) ;;
+  *) echo "Coding-agent CLIs are supported here only on macOS and Linux." >&2; exit 1 ;;
+esac
+
+install_cli() {
+  local name=$1 url=$2 interpreter=$3
+  if $dry_run; then
+    echo "  would $mode $name from $url"
+  else
+    echo "==> $mode $name"
+    curl -fsSL "$url" | "$interpreter"
+  fi
+}
+
+install_cli "Claude Code" "https://claude.ai/install.sh" bash
+install_cli "OpenAI Codex CLI" "https://chatgpt.com/codex/install.sh" sh
+install_cli "GitHub Copilot CLI" "https://gh.io/copilot-install" bash
