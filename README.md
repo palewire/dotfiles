@@ -163,6 +163,34 @@ claude() {
 
 `Brewfile.mac` installs the 1Password app and its command-line tool. Open the app, sign in, then turn on "Integrate with 1Password CLI" in Settings, Developer. Run `op account list` to confirm. The command-line sign-in file, `~/.config/op/config`, is not tracked.
 
+### SSH over Tailscale
+
+Tailscale connects devices on a private network; it is not the same thing as optional [Tailscale SSH](https://tailscale.com/kb/1193/tailscale-ssh). With [MagicDNS](https://tailscale.com/kb/1081/magicdns) enabled, ordinary SSH can use a device's MagicDNS name. Both devices need to be connected to the appropriate tailnet, and its access rules and the destination's ordinary SSH service must allow the connection. Tailscale SSH is a separate choice: the destination must support and enable it, and the tailnet's SSH access rules must permit it.
+
+On macOS or Ubuntu, you can add a host entry to your **private** `~/.ssh/config`. This is an example only, not a file installed by this repo. Every name below is invented; the `.invalid` address cannot be used as a real destination:
+
+```sshconfig
+Host invented-shortcut
+    HostName invented-device.example.invalid
+    User invented-user
+```
+
+Replace the example values in your private file with your own alias, destination MagicDNS name and remote login user, then connect with `ssh invented-shortcut` using your chosen alias. Keep real names, addresses, users, keys and Tailscale account details out of this public repo. Preserve existing entries and any custom `Port` or other settings your destination needs; review their order because SSH generally uses the first value it finds for a setting. A machine-wide SSH config and security-weakening settings are not needed. Keep your SSH directory and private config private:
+
+```sh
+chmod 700 ~/.ssh
+chmod 600 ~/.ssh/config
+```
+
+Before accepting a first-connection host key, obtain the destination's SSH host-key fingerprint through a separate trusted channel, such as your administrator or an authenticated console, and compare it with the fingerprint SSH displays. An unknown key is not automatically safe just because the connection uses Tailscale. If it differs, or SSH warns that a saved host key changed, stop and investigate with the administrator before proceeding. Do not disable host-key checking.
+
+When moving to a new computer:
+
+- [ ] Sign in to Tailscale on the new device using the approved process; do not copy account sessions.
+- [ ] Prefer issuing a new SSH key and registering its public key through the destination's approved process. If an existing key must move, use an approved, trusted transfer method; follow organization rules and never put private keys in this repo.
+- [ ] Recreate needed host entries privately without overwriting existing settings. Verify each destination's host fingerprint through a trusted channel before accepting it, then test access.
+- [ ] Keep the old device until the new one works, then revoke unneeded old keys and device access according to your organization's process.
+
 ### Moving to a new Mac
 
 - [ ] Before moving, inventory work in every project: branches, stashes, untracked and ignored files, local datasets and notebooks. Back up needed files, databases and Docker volumes, and check that the backups can be opened or restored.
@@ -172,7 +200,7 @@ claude() {
 - [ ] Create `~/.gitconfig.local` and `~/.zshrc.local` by hand. Keep secrets out of this public repo; get fresh credentials where practical rather than blindly copying them. Store private values in your password manager and `~/.zshrc.local`.
 - [ ] If using Codex with the company gateway, recreate `~/.codex/config.toml` from the company's instructions and sign in using its approved method. Keep the gateway address and credentials out of this repo.
 - [ ] Run the company's certificate tool on the new Mac to add `REQUESTS_CA_BUNDLE`, `NODE_EXTRA_CA_CERTS` and similar lines to `~/.zprofile`; don't copy those lines from the old Mac.
-- [ ] Review `~/.ssh`, `~/.gnupg`, `~/.aws` and project `.env` files. Reissue keys and credentials where practical; securely transfer only what you still need, outside this repo. For AWS, check access with `aws sts get-caller-identity --profile NAME`.
+- [ ] Review `~/.ssh`, `~/.gnupg`, `~/.aws` and project `.env` files. Reissue keys and credentials where practical; securely transfer only what you still need, outside this repo. Follow the [SSH over Tailscale checklist](#ssh-over-tailscale) for SSH. For AWS, check access with `aws sts get-caller-identity --profile NAME`.
 - [ ] Set the Node default with `fnm default lts-latest`. For Ruby, run `mise settings add idiomatic_version_file_enable_tools ruby` and `mise use --global ruby@4.0`. Run the coding-agent CLIs only after reviewing the sign-in and work-account guidance above, then run `make install`.
 - [ ] Sign in to GitHub with `gh auth login` and 1Password; turn on “Integrate with 1Password CLI” in Settings, Developer, then check `op account list`.
 - [ ] Test your work, apps, sign-ins, network access and developer tools on the new Mac. Keep the old Mac until everything you need works; then erase or return it using company instructions.
