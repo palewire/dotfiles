@@ -23,6 +23,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 
 - Cloudflare and Vercel installation now uses the pnpm command directory already on the shell's PATH.
+- Mac app installation now runs after the other bootstrap steps, so app conflicts do not prevent those steps from finishing. Bootstrap still reports app installation failures.
 - Installation no longer exposes private Claude settings in command arguments.
 - Homebrew's Fly CLI takes precedence over an older standalone copy in new zsh shells.
 - Byobu's first window now starts a login zsh, just like later windows.

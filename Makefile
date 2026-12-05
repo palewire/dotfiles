@@ -37,6 +37,7 @@ doctor: ## Check setup without changing it or showing private values
 
 test: ## Run setup safety tests
 	./tests/test-setup.sh
+	./tests/test-bootstrap.sh
 	./tests/test-agent-cli.sh
 	./tests/test-deployment-tools.sh
 	bash ./tests/test-terminal.sh
