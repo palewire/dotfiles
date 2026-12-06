@@ -22,7 +22,7 @@ Run `make doctor` for a read-only, local check of representative tools, Git sign
 
 ## Desktop apps
 
-On macOS, `Brewfile.mac` installs Slack, Signal, Telegram, Claude Desktop, the official GitHub Copilot app, Obsidian, Tailscale, Firefox, Zoom, Discord, Google Chrome and Raspberry Pi Imager. It also installs OpenAI's current ChatGPT desktop app. The separate Codex desktop app cask is deprecated; the current ChatGPT app includes a Codex mode, so use that app when you want Codex on a Mac. These are vendor casks, not third-party wrappers. Homebrew updates them through `make update` or `make desktop-apps`.
+On macOS, `Brewfile.mac` installs Slack, Signal, Telegram, Claude Desktop, the official GitHub Copilot app, Obsidian, Tailscale, Firefox, Zoom, Discord, Google Chrome, Raspberry Pi Imager and QGIS. It also installs OpenAI's current ChatGPT desktop app. The separate Codex desktop app cask is deprecated; the current ChatGPT app includes a Codex mode, so use that app when you want Codex on a Mac. These are vendor casks, not third-party wrappers. Homebrew updates them through `make update` or `make desktop-apps`.
 
 On Ubuntu, `make bootstrap` installs official packages where available. `make update` refreshes packages from apt repositories and snaps and downloads current direct-release packages:
 
@@ -40,6 +40,7 @@ On Ubuntu, `make bootstrap` installs official packages where available. `make up
 | Discord | Discord's [latest Linux `.deb`](https://discord.com/api/download?platform=linux&format=deb) on amd64. Skipped during installation if already installed; downloaded again for updates. |
 | Google Chrome | Google's [signed apt repository](https://www.google.com/linuxrepositories/) on amd64 or arm64. Chrome's package maintains its own `google-chrome.sources` and signing key. Different existing Chrome source files, keys or competing stable sources require manual review rather than replacement. |
 | Raspberry Pi Imager | Ubuntu's [`rpi-imager`](https://packages.ubuntu.com/noble/rpi-imager) package on amd64 or arm64. Enable Ubuntu's Universe repository if needed; the Ubuntu release may be older than Raspberry Pi's latest release. |
+| QGIS | Ubuntu's [`qgis`](https://packages.ubuntu.com/noble/qgis) package on amd64 or arm64. Enable Ubuntu's Universe repository if needed. Availability and version depend on the Ubuntu release; Ubuntu's package may be older than the latest QGIS release. Optional recommended packages, such as the GRASS plugin, are not installed automatically. |
 
 Slack, Telegram, Zoom and Discord are not installed automatically on Ubuntu arm64 because their official Ubuntu packages were not verified here. Check the vendors' download pages for current support. Zoom's attempted arm64 latest URL did not provide an available package. Zoom and Discord downloads use HTTPS and are checked for the expected package name and architecture, but this setup does not verify a separate signature or checksum for those downloads. Ubuntu installations without a graphical session skip desktop apps and Tailscale setup and say so; run `make desktop-apps` from a desktop session to retry. If Ubuntu's Snap service is unavailable, the Snap apps fail visibly while apt and direct-download apps are still attempted. Setup reports failures and exits nonzero rather than claiming that missing apps were installed.
 
