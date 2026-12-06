@@ -75,7 +75,7 @@ When submitting pull requests, you must respond to all review comments unless I 
 
 Use gh stack to manage your pull request stacks efficiently. It allows you to create, update, and navigate through multiple dependent pull requests, keeping your work organized and reducing the risk of conflicts.
 
-When you encounter problems with how the repository is configured to work with agents, worktrees or GitHub, I you must suggest improvements to the bootstrapping process before spawning off patches and pull requests in other sessions. Be extremely proactive suggesting solutions to our repository setup and workflow.
+When you encounter problems with the repository's setup for agents, worktrees, or GitHub, proactively suggest fixes we can make as patches and pull requests in other sessions.
 
 ## Continuous Integration and Deployment (CI/CD)
 
