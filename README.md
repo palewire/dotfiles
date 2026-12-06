@@ -22,7 +22,7 @@ Run `make doctor` for a read-only, local check of representative tools, Git sign
 
 ## Desktop apps
 
-On macOS, `Brewfile.mac` installs Slack, Signal, Telegram, Claude Desktop, the official GitHub Copilot app, Obsidian, Tailscale, Firefox, Zoom, Discord, Google Chrome, Raspberry Pi Imager and QGIS. It also installs OpenAI's current ChatGPT desktop app. The separate Codex desktop app cask is deprecated; the current ChatGPT app includes a Codex mode, so use that app when you want Codex on a Mac. These are vendor casks, not third-party wrappers. Homebrew updates them through `make update` or `make desktop-apps`.
+On macOS, [Brewfile.mac](Brewfile.mac) includes Slack, Signal, Telegram, Claude Desktop, the official GitHub Copilot app, Obsidian, Tailscale, Firefox, Zoom, Discord, Google Chrome, Raspberry Pi Imager and QGIS, among other apps; see the file for the complete Mac-only list. It also includes OpenAI's current ChatGPT desktop app. The separate Codex desktop app cask is deprecated; the current ChatGPT app includes a Codex mode, so use that app when you want Codex on a Mac. These are vendor casks, not third-party wrappers. Homebrew updates them through `make update` or `make desktop-apps`.
 
 On Ubuntu, `make bootstrap` installs official packages where available. `make update` refreshes packages from apt repositories and snaps and downloads current direct-release packages:
 
