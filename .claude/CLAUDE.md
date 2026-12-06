@@ -28,7 +28,7 @@ Don't change my zsh options to work around this.
 I don't want to run git worktree commands myself. When work needs a separate checkout, or when I ask for several things at once, you manage the worktrees and the parallel sessions for me from the chat.
 
 - Before editing, run `git worktree list` and check whether another session is working on the same branch. If one is, ask me before continuing.
-- For each separate task, make a new branch off an up-to-date `main` and create a worktree. Follow the repository's worktree guidance and run its setup (for example, `make bootstrap`) before starting. If a real setup would change live home-directory links, follow its safe dry-run guidance instead; this dotfiles repo refuses real bootstrap from a linked worktree.
+- For each separate task, fetch `origin` and make a new branch from the current `origin/main`, then create a worktree. Do not base new work on a possibly stale local `main`. Follow the repository's worktree guidance and run its setup (for example, `make bootstrap`) before starting. If a real setup would change live home-directory links, follow its safe dry-run guidance instead; this dotfiles repo refuses real bootstrap from a linked worktree.
 - Do the work in a background subagent in that worktree, on a faster model. Start a full separate session in its own Ghostty tab or split only if I ask for one.
 
 My terminal is Ghostty, which starts Byobu automatically in normal local sessions on macOS and Ubuntu, except inside SSH, tmux, or screen. If Byobu is unavailable or fails to start, startup falls back to a shell. Use Byobu's existing status bar and windows. Start separate Ghostty tabs or splits only if I ask, and use `claude --continue` or `claude --resume` to pick up earlier sessions.
@@ -67,13 +67,15 @@ Use Python static type hinting to improve code readibility and help catch type-r
 
 ## Working with git and GitHub
 
+Start independent changes as normal `gh` pull requests. Use `gh stack` when pull requests depend on one another.
+
 Use the `gh` command-line interface and the `palewire` user to interact with GitHub.
 
 When you launch off on a new plan, make a new companion issue in the repository to track the work. It should include a broad overview of the mission, the goals you aim to achieve, and any relevant context or background information. It should minimize jargon and be written in a way that is easy for people who aren't developers to understand. If it's a sweeping or complex plan, make subissues for the individual components to keep things organized.
 
-When submitting pull requests, you must respond to all review comments unless I tell you otherwise. If the CI is breaking, you must fix it before it I ask you to. You should always respond to the comment with a detailed explanation of what you did and why, with no jargon. And you can then resolve that comment so it doesn't linger unresolved.
+When submitting pull requests, respond to all review comments unless I tell you otherwise. If CI is failing, fix it before I ask you to. Explain what you changed and why in plain language, then resolve the comment so it doesn't linger.
 
-Use gh stack to manage your pull request stacks efficiently. It allows you to create, update, and navigate through multiple dependent pull requests, keeping your work organized and reducing the risk of conflicts.
+Use `gh stack` to manage dependent pull requests.
 
 When you encounter problems with the repository's setup for agents, worktrees, or GitHub, proactively suggest fixes we can make as patches and pull requests in other sessions.
 
@@ -85,8 +87,8 @@ My company also includes a nonsense CI step called "WIP" that should always be i
 
 ## Private project environment files
 
-- Treat `.env` files and inherited environment variables as private. Never inspect, print, log, summarize, or commit a real `.env` file or its values.
-- Use synthetic values for tests. Do not copy, move, symlink, share, or otherwise transfer a real `.env` or its values without the user's explicit approval and a trusted destination. Never populate a worktree with credentials automatically.
+- Treat `.env` files and inherited environment variables as private. Never inspect, print, log, summarize, or commit a real `.env` file or inherited environment values.
+- Use synthetic values for tests. An existing real `.env` may be copied or symlinked between local worktrees of the same project without separate approval for each copy, including through project setup such as the template's bootstrap symlink. Do not overwrite an existing destination or transfer the file to another machine or service. This permission covers copying or linking only, not reading or using the values.
 - Do not load a real `.env` into a command unless the user explicitly asks and identifies the worktree as trusted. Do not use `source` or `.` to load `.env` files as shell code.
 - By default, clear an inherited `UV_ENV_FILE` when running uv in an agent-managed worktree. If the user explicitly authorizes a trusted `.env`, select it for that command with `uv run --env-file /absolute/path/to/.env ...`; an explicit path does not limit what the command can access.
 - Environment variables already present in the process take precedence over values in the env file. Avoid commands that expose either set of values in output.
