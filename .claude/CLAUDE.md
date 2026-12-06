@@ -28,10 +28,10 @@ Don't change my zsh options to work around this.
 I don't want to run git worktree commands myself. When work needs a separate checkout, or when I ask for several things at once, you manage the worktrees and the parallel sessions for me from the chat.
 
 - Before editing, run `git worktree list` and check whether another session is working on the same branch. If one is, ask me before continuing.
-- For each separate task, make a new branch off an up-to-date `main`, create a worktree for it, and run the repository's setup (for example `make bootstrap`) before starting.
+- For each separate task, make a new branch off an up-to-date `main` and create a worktree. Follow the repository's worktree guidance and run its setup (for example, `make bootstrap`) before starting. If a real setup would change live home-directory links, follow its safe dry-run guidance instead; this dotfiles repo refuses real bootstrap from a linked worktree.
 - Do the work in a background subagent in that worktree, on a faster model. Start a full separate session in its own Ghostty tab or split only if I ask for one.
 
-My terminal is Ghostty, which starts Byobu automatically on macOS and Ubuntu. Use its existing status bar and windows. Start separate Ghostty tabs or splits only if I ask, and use `claude --continue` or `claude --resume` to pick up earlier sessions.
+My terminal is Ghostty, which starts Byobu automatically in normal local sessions on macOS and Ubuntu, except inside SSH, tmux, or screen. If Byobu is unavailable or fails to start, startup falls back to a shell. Use Ghostty's existing status bar and windows. Start separate Ghostty tabs or splits only if I ask, and use `claude --continue` or `claude --resume` to pick up earlier sessions.
 - Limit how many worktrees you have at once so we don't run out system resources.
 - Run anything that publishes or writes to shared cloud storage or dispatches shared workflows one at a time, never in parallel.
 - Report each worktree you create or remove, in plain language.
