@@ -253,6 +253,7 @@ assert_contains "$scratch/out" "zoom_amd64.deb"
 assert_contains "$scratch/out" "discord.com/api/download"
 assert_contains "$scratch/out" "google-chrome-stable"
 assert_contains "$scratch/out" "apt-get install -y rpi-imager"
+assert_contains "$scratch/out" "apt-get install -y --no-install-recommends qgis"
 [[ ! -s "$TEST_GUARD_CALLS" ]] || fail "dry run called the worktree guard"
 [[ ! -s "$TEST_CALLS" ]] || fail "dry run called package or network tools"
 
@@ -269,15 +270,17 @@ assert_absent "$scratch/out" "snap install telegram-desktop"
 assert_contains "$scratch/out" "Zoom and Discord"
 assert_contains "$scratch/out" "google-chrome-stable"
 assert_contains "$scratch/out" "apt-get install -y rpi-imager"
+assert_contains "$scratch/out" "apt-get install -y --no-install-recommends qgis"
 assert_absent "$scratch/out" "zoom_amd64.deb"
 assert_absent "$scratch/out" "discord.com/api/download"
 
 # Architectures outside the supported set must not select these packages.
 TEST_ARCH=riscv64 "$scratch/fixture/scripts/desktop-apps.sh" update --dry-run > "$scratch/out" 2>&1 ||
   fail "unsupported architecture dry run failed"
-assert_contains "$scratch/out" "Zoom, Discord, Google Chrome and Raspberry Pi Imager"
+assert_contains "$scratch/out" "Zoom, Discord, Google Chrome, Raspberry Pi Imager and QGIS"
 assert_absent "$scratch/out" "google-chrome-stable"
 assert_absent "$scratch/out" "rpi-imager"
+assert_absent "$scratch/out" "apt-get install -y --no-install-recommends qgis"
 assert_absent "$scratch/out" "zoom_amd64.deb"
 assert_absent "$scratch/out" "discord.com/api/download"
 
@@ -288,6 +291,7 @@ unset DISPLAY WAYLAND_DISPLAY
   fail "headless app setup failed"
 assert_contains "$scratch/out" "No graphical session detected"
 assert_contains "$scratch/out" "Tailscale"
+assert_contains "$scratch/out" "QGIS"
 [[ ! -s "$TEST_CALLS" ]] || fail "headless setup attempted app changes"
 export DISPLAY=:99 WAYLAND_DISPLAY=
 
@@ -305,6 +309,7 @@ assert_absent "$TEST_CALLS" "sudo snap install telegram-desktop"
 assert_absent "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends signal-desktop"
 assert_contains "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends google-chrome-stable"
 assert_contains "$TEST_CALLS" "sudo apt-get install -y rpi-imager"
+assert_contains "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends qgis"
 assert_absent "$TEST_CALLS" "zoom_amd64.deb"
 assert_absent "$TEST_CALLS" "discord.com/api/download"
 
@@ -323,6 +328,7 @@ for expected in \
   "sudo apt-get install -y --no-install-recommends tailscale" \
   "sudo apt-get install -y --no-install-recommends google-chrome-stable" \
   "sudo apt-get install -y rpi-imager" \
+  "sudo apt-get install -y --no-install-recommends qgis" \
   "https://zoom.us/client/latest/zoom_amd64.deb" \
   "https://discord.com/api/download?platform=linux&format=deb" \
   "GitHub-Copilot-linux-x64.deb" \
@@ -349,6 +355,7 @@ assert_contains "$TEST_CALLS" "zoom_amd64.deb"
 assert_contains "$TEST_CALLS" "discord.com/api/download"
 assert_contains "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends google-chrome-stable"
 assert_contains "$TEST_CALLS" "sudo apt-get install -y rpi-imager"
+assert_contains "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends qgis"
 assert_contains "$TEST_CALLS" "https://github.com/obsidianmd/obsidian-releases/releases/download/v2.0.0/Obsidian-2.0.0.AppImage"
 assert_contains "$HOME/.local/share/dotfiles-desktop-apps/obsidian/Obsidian.AppImage" \
   "synthetic Obsidian 2.0.0 AppImage"
@@ -397,7 +404,7 @@ if TEST_FAIL_COMMAND='apt-get update' "$scratch/fixture/scripts/desktop-apps.sh"
   fail "apt update failure was reported as success"
 fi
 assert_contains "$scratch/out" "apt-get update failed; package installs were skipped"
-for package in claude-desktop signal-desktop tailscale google-chrome-stable; do
+for package in claude-desktop signal-desktop tailscale google-chrome-stable qgis; do
   assert_absent "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends $package"
 done
 assert_absent "$TEST_CALLS" "GitHub-Copilot-linux-x64.deb"
@@ -405,6 +412,19 @@ assert_absent "$TEST_CALLS" "zoom_amd64.deb"
 assert_absent "$TEST_CALLS" "discord.com/api/download"
 assert_absent "$TEST_CALLS" "sudo apt-get install -y rpi-imager"
 assert_contains "$TEST_CALLS" "Obsidian-1.0.0.AppImage"
+
+# QGIS install and update failures are reported without stopping other apps.
+for mode in install update; do
+  : > "$TEST_CALLS"
+  if TEST_FAIL_COMMAND='apt-get install -y --no-install-recommends qgis' \
+    "$scratch/fixture/scripts/desktop-apps.sh" "$mode" > "$scratch/out" 2>&1; then
+    fail "QGIS $mode failure was reported as success"
+  fi
+  assert_contains "$scratch/out" "FAILED: QGIS: apt installation or update failed"
+  assert_contains "$scratch/out" "Ubuntu Universe"
+  assert_contains "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends claude-desktop"
+  assert_contains "$TEST_CALLS" "Obsidian-1.0.0.AppImage"
+done
 
 # A wrong package architecture is refused and an apt package failure is reported.
 : > "$TEST_CALLS"
@@ -501,13 +521,15 @@ printf 'deb [arch=amd64,arm64 signed-by=%s/usr/share/keyrings/google-chrome-keyr
 assert_contains "$chrome_source" "URIs: https://dl.google.com/linux/chrome-stable/deb/"
 assert_contains "$chrome_source" "Signed-By: $chrome_key"
 assert_contains "$chrome_key" "updated subkeys"
-export TEST_INSTALLED=google-chrome-stable,zoom,discord
+export TEST_INSTALLED=google-chrome-stable,zoom,discord,qgis
 : > "$TEST_CALLS"
 "$scratch/fixture/scripts/desktop-apps.sh" install > "$scratch/out" 2>&1 ||
   fail "repeat install with installed Chrome, Zoom and Discord failed"
 assert_absent "$TEST_CALLS" "zoom_amd64.deb"
 assert_absent "$TEST_CALLS" "discord.com/api/download"
 assert_absent "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends google-chrome-stable"
+assert_absent "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends qgis"
+assert_contains "$scratch/out" "QGIS is already installed."
 assert_contains "$scratch/out" "zoom is already installed"
 assert_contains "$scratch/out" "discord is already installed"
 export TEST_INSTALLED=google-chrome-stable,zoom
@@ -516,12 +538,13 @@ export TEST_INSTALLED=google-chrome-stable,zoom
   fail "partial Zoom and Discord installation failed"
 assert_absent "$TEST_CALLS" "zoom_amd64.deb"
 assert_contains "$TEST_CALLS" "discord.com/api/download"
-export TEST_INSTALLED=google-chrome-stable,zoom,discord
+export TEST_INSTALLED=google-chrome-stable,zoom,discord,qgis
 for iteration in 1 2; do
   : > "$TEST_CALLS"
   "$scratch/fixture/scripts/desktop-apps.sh" update > "$scratch/out" 2>&1 ||
     { cat "$scratch/out" >&2; fail "Chrome repeat update $iteration failed"; }
   assert_contains "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends google-chrome-stable"
+  assert_contains "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends qgis"
   assert_contains "$TEST_CALLS" "zoom_amd64.deb"
   assert_contains "$TEST_CALLS" "discord.com/api/download"
   assert_contains "$chrome_key" "updated subkeys"

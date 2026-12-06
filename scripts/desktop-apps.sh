@@ -250,7 +250,7 @@ obsidian_paths_ready() {
 }
 
 if ! $desktop_available; then
-  manual_app "Slack, Signal, Telegram, Claude Desktop, GitHub Copilot, Obsidian, Firefox, Zoom, Discord, Google Chrome and Raspberry Pi Imager" \
+  manual_app "Slack, Signal, Telegram, Claude Desktop, GitHub Copilot, Obsidian, Firefox, Zoom, Discord, Google Chrome, Raspberry Pi Imager and QGIS" \
     "no graphical session was detected; run make desktop-apps after opening an Ubuntu desktop"
   manual_app "Tailscale" \
     "this routine skipped it without a graphical session; install it from Tailscale's official Linux guide if needed"
@@ -314,6 +314,11 @@ else
     else
       echo "Raspberry Pi Imager is already installed."
     fi
+    if [[ $mode == update ]] || ! is_installed qgis; then
+      apt_ready+=(qgis)
+    else
+      echo "QGIS is already installed."
+    fi
 
     if [[ -n $os_version ]] && awk -v version="$os_version" 'BEGIN { exit !(version + 0 >= 22.04) }'; then
       if [[ $mode == update ]] || ! is_installed claude-desktop; then
@@ -367,8 +372,13 @@ else
         for apt_app in "${apt_ready[@]}"; do
           apt_options=(-y --no-install-recommends)
           [[ $apt_app != rpi-imager ]] || apt_options=(-y)
-          run sudo apt-get install "${apt_options[@]}" "$apt_app" ||
-            fail_app "$apt_app" "apt installation or update failed"
+          if ! run sudo apt-get install "${apt_options[@]}" "$apt_app"; then
+            if [[ $apt_app == qgis ]]; then
+              fail_app "QGIS" "apt installation or update failed; check that Ubuntu Universe is enabled and QGIS is available for this release"
+            else
+              fail_app "$apt_app" "apt installation or update failed"
+            fi
+          fi
         done
       fi
     else
@@ -535,7 +545,7 @@ PY
       fi
     fi
   else
-    manual_app "Claude Desktop, Signal, Tailscale, GitHub Copilot, Obsidian, Zoom, Discord, Google Chrome and Raspberry Pi Imager" \
+    manual_app "Claude Desktop, Signal, Tailscale, GitHub Copilot, Obsidian, Zoom, Discord, Google Chrome, Raspberry Pi Imager and QGIS" \
       "official Linux packages are verified here only for amd64 and arm64"
   fi
 fi
