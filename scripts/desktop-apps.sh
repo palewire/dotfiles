@@ -89,6 +89,37 @@ fi
 
 apt_ready=()
 
+chrome_sources_safe() {
+  local source_dir legacy legacy_key file
+  source_dir="$(system_path /etc/apt/sources.list.d)"
+  legacy="$source_dir/google-chrome.list"
+  legacy_key="$(system_path /etc/apt/trusted.gpg.d/google-chrome.gpg)"
+
+  if [[ -e $legacy_key || -L $legacy_key ]]; then
+    fail_app "Google Chrome" "existing legacy trusted key needs manual review before Google's package can remove it"
+    return 1
+  fi
+
+  if [[ -e $legacy || -L $legacy ]]; then
+    printf '%s\n' \
+      "deb [arch=amd64,arm64 signed-by=$(system_path /usr/share/keyrings/google-chrome-keyring.asc)] https://dl.google.com/linux/chrome/deb/ stable main" \
+      > "$work/chrome-legacy.list"
+    if [[ -L $legacy ]] || ! cmp -s "$legacy" "$work/chrome-legacy.list"; then
+      fail_app "Google Chrome" "existing google-chrome.list needs manual review before Google's package can change it"
+      return 1
+    fi
+  fi
+
+  for file in "$(system_path /etc/apt/sources.list)" "$source_dir"/*.list "$source_dir"/*.sources; do
+    [[ -f $file ]] || continue
+    [[ $file != "$source_dir/google-chrome.sources" ]] || continue
+    if grep -qF 'dl.google.com/linux/chrome-stable/deb' "$file"; then
+      fail_app "Google Chrome" "another apt source references Chrome's stable repository; review it manually"
+      return 1
+    fi
+  done
+}
+
 prepare_repo() {
   local app=$1 key_url=$2 source_path=$3 key_path=$4 source_kind=$5 fingerprint=$6
   local key_file="$work/$app.key" source_file="$work/$app.sources"
@@ -103,16 +134,16 @@ prepare_repo() {
     return 1
   fi
   key_fingerprint="$(gpg --show-keys --with-colons --fingerprint "$key_file" 2>/dev/null |
-    awk -F: '$1 == "fpr" { print $10; exit }')"
+    awk -F: -v kind="$source_kind" '$1 == "pub" { count++ } $1 == "fpr" && !first { first = $10 } END { if (kind != "chrome" || count == 1) print first }')"
   if [[ -z $key_fingerprint || $key_fingerprint != "$fingerprint" ]]; then
     fail_app "$app" "the downloaded signing key did not match the vendor's published fingerprint"
     return 1
   fi
-  if [[ $source_kind == signal ]]; then
+  if [[ $source_kind == signal || $source_kind == chrome ]]; then
     local armored_key=$key_file
     key_file="$work/$app.keyring.gpg"
     if ! gpg --dearmor --output "$key_file" "$armored_key"; then
-      fail_app "$app" "could not prepare Signal's verified signing key"
+      fail_app "$app" "could not prepare the verified signing key"
       return 1
     fi
   fi
@@ -121,6 +152,20 @@ prepare_repo() {
     claude)
       printf '%s\n' \
         "deb [arch=amd64,arm64 signed-by=$key_path] https://downloads.claude.ai/claude-desktop/apt/stable stable main" \
+        > "$source_file"
+      ;;
+    chrome)
+      printf '%s\n' \
+        "### THIS FILE IS AUTOMATICALLY CONFIGURED ###" \
+        "# Changes to this file will not be preserved." \
+        "# This file will not be recreated if removed." \
+        "X-Repolib-Name: Google Chrome" \
+        "Types: deb" \
+        "URIs: https://dl.google.com/linux/chrome-stable/deb/" \
+        "Suites: stable" \
+        "Components: main" \
+        "Architectures: $arch" \
+        "Signed-By: $key_path" \
         > "$source_file"
       ;;
     signal)
@@ -151,11 +196,24 @@ prepare_repo() {
       ;;
   esac
 
-  if [[ -e $key_path ]] && ! cmp -s "$key_file" "$key_path"; then
-    fail_app "$app" "existing repository key differs; review it manually before changing it"
-    return 1
+  if [[ -e $key_path || -L $key_path ]]; then
+    if [[ -L $key_path ]]; then
+      fail_app "$app" "existing repository key is a symbolic link; review it manually"
+      return 1
+    fi
+    if [[ $source_kind == chrome ]]; then
+      key_fingerprint="$(gpg --show-keys --with-colons --fingerprint "$key_path" 2>/dev/null |
+        awk -F: '$1 == "pub" { count++ } $1 == "fpr" && !first { first = $10 } END { if (count == 1) print first }')"
+      if [[ $key_fingerprint != "$fingerprint" ]]; then
+        fail_app "$app" "existing repository key differs; review it manually before changing it"
+        return 1
+      fi
+    elif ! cmp -s "$key_file" "$key_path"; then
+      fail_app "$app" "existing repository key differs; review it manually before changing it"
+      return 1
+    fi
   fi
-  if [[ -e $source_path ]] && ! cmp -s "$source_file" "$source_path"; then
+  if [[ -L $source_path ]] || { [[ -e $source_path ]] && ! cmp -s "$source_file" "$source_path"; }; then
     fail_app "$app" "existing apt source differs; review it manually before changing it"
     return 1
   fi
@@ -192,7 +250,7 @@ obsidian_paths_ready() {
 }
 
 if ! $desktop_available; then
-  manual_app "Slack, Signal, Telegram, Claude Desktop, GitHub Copilot, Obsidian and Firefox" \
+  manual_app "Slack, Signal, Telegram, Claude Desktop, GitHub Copilot, Obsidian, Firefox, Zoom, Discord, Google Chrome and Raspberry Pi Imager" \
     "no graphical session was detected; run make desktop-apps after opening an Ubuntu desktop"
   manual_app "Tailscale" \
     "this routine skipped it without a graphical session; install it from Tailscale's official Linux guide if needed"
@@ -240,6 +298,23 @@ else
   fi
 
   if [[ $arch == amd64 || $arch == arm64 ]]; then
+    if [[ $mode == update ]] || ! is_installed google-chrome-stable; then
+      if { $dry_run || chrome_sources_safe; } && prepare_repo "Google Chrome" \
+        https://dl.google.com/linux/linux_signing_key.pub \
+        "$(system_path /etc/apt/sources.list.d/google-chrome.sources)" \
+        "$(system_path /usr/share/keyrings/google-chrome.gpg)" \
+        chrome EB4C1BFD4F042F6DDDCCEC917721F63BD38B4796; then
+        apt_ready+=(google-chrome-stable)
+      fi
+    else
+      echo "Google Chrome is already installed."
+    fi
+    if [[ $mode == update ]] || ! is_installed rpi-imager; then
+      apt_ready+=(rpi-imager)
+    else
+      echo "Raspberry Pi Imager is already installed."
+    fi
+
     if [[ -n $os_version ]] && awk -v version="$os_version" 'BEGIN { exit !(version + 0 >= 22.04) }'; then
       if [[ $mode == update ]] || ! is_installed claude-desktop; then
         if prepare_repo "Claude Desktop" \
@@ -290,7 +365,9 @@ else
     if run sudo apt-get update; then
       if ((${#apt_ready[@]})); then
         for apt_app in "${apt_ready[@]}"; do
-          run sudo apt-get install -y --no-install-recommends "$apt_app" ||
+          apt_options=(-y --no-install-recommends)
+          [[ $apt_app != rpi-imager ]] || apt_options=(-y)
+          run sudo apt-get install "${apt_options[@]}" "$apt_app" ||
             fail_app "$apt_app" "apt installation or update failed"
         done
       fi
@@ -298,6 +375,37 @@ else
       apt_refresh_ok=false
       fail_app "Ubuntu apt apps" "apt-get update failed; package installs were skipped"
       echo "Skipping apt installations because repository metadata could not be refreshed." >&2
+    fi
+
+    if [[ $arch == amd64 ]]; then
+      for vendor_app in zoom discord; do
+        if [[ $mode == install ]] && is_installed "$vendor_app"; then
+          echo "$vendor_app is already installed."
+          continue
+        fi
+        case "$vendor_app" in
+          zoom) vendor_url="https://zoom.us/client/latest/zoom_amd64.deb" ;;
+          discord) vendor_url="https://discord.com/api/download?platform=linux&format=deb" ;;
+        esac
+        vendor_deb="$work/$vendor_app.deb"
+        if ! $apt_refresh_ok; then
+          fail_app "$vendor_app" "installation was skipped because apt-get update failed"
+        elif $dry_run; then
+          run curl --proto '=https' --proto-redir '=https' -fL "$vendor_url" -o "$vendor_deb"
+          echo "  would verify the package name and architecture before installing"
+          run sudo apt-get install -y --no-install-recommends "$vendor_deb"
+        elif ! curl --proto '=https' --proto-redir '=https' -fL "$vendor_url" -o "$vendor_deb"; then
+          fail_app "$vendor_app" "could not download the official package"
+        elif [[ "$(dpkg-deb -f "$vendor_deb" Package 2>/dev/null)" != "$vendor_app" ||
+                "$(dpkg-deb -f "$vendor_deb" Architecture 2>/dev/null)" != amd64 ]]; then
+          fail_app "$vendor_app" "the downloaded package name or architecture did not match"
+        else
+          run sudo apt-get install -y --no-install-recommends "$vendor_deb" ||
+            fail_app "$vendor_app" "official package installation or update failed"
+        fi
+      done
+    else
+      manual_app "Zoom and Discord" "this setup has verified official Ubuntu packages only for amd64"
     fi
 
     # GitHub distributes the official desktop app as a standalone .deb. It has
@@ -427,7 +535,7 @@ PY
       fi
     fi
   else
-    manual_app "Claude Desktop, Signal, Tailscale, GitHub Copilot and Obsidian" \
+    manual_app "Claude Desktop, Signal, Tailscale, GitHub Copilot, Obsidian, Zoom, Discord, Google Chrome and Raspberry Pi Imager" \
       "official Linux packages are verified here only for amd64 and arm64"
   fi
 fi
