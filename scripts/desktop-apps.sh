@@ -123,6 +123,11 @@ prepare_repo() {
         "deb [arch=amd64,arm64 signed-by=$key_path] https://downloads.claude.ai/claude-desktop/apt/stable stable main" \
         > "$source_file"
       ;;
+    chrome)
+      printf '%s\n' \
+        "deb [arch=amd64,arm64 signed-by=$key_path] https://dl.google.com/linux/chrome/deb/ stable main" \
+        > "$source_file"
+      ;;
     signal)
       if ! curl -fsSL https://updates.signal.org/static/desktop/apt/signal-desktop.sources -o "$source_file"; then
         fail_app "$app" "could not download Signal's official apt source"
@@ -192,7 +197,7 @@ obsidian_paths_ready() {
 }
 
 if ! $desktop_available; then
-  manual_app "Slack, Signal, Telegram, Claude Desktop, GitHub Copilot, Obsidian and Firefox" \
+  manual_app "Slack, Signal, Telegram, Claude Desktop, GitHub Copilot, Obsidian, Firefox, Zoom, Discord, Google Chrome and Raspberry Pi Imager" \
     "no graphical session was detected; run make desktop-apps after opening an Ubuntu desktop"
   manual_app "Tailscale" \
     "this routine skipped it without a graphical session; install it from Tailscale's official Linux guide if needed"
@@ -240,6 +245,23 @@ else
   fi
 
   if [[ $arch == amd64 || $arch == arm64 ]]; then
+    if [[ $mode == update ]] || ! is_installed google-chrome-stable; then
+      if prepare_repo "Google Chrome" \
+        https://dl.google.com/linux/linux_signing_key.pub \
+        "$(system_path /etc/apt/sources.list.d/google-chrome.list)" \
+        "$(system_path /usr/share/keyrings/google-chrome-keyring.asc)" \
+        chrome EB4C1BFD4F042F6DDDCCEC917721F63BD38B4796; then
+        apt_ready+=(google-chrome-stable)
+      fi
+    else
+      echo "Google Chrome is already installed."
+    fi
+    if [[ $mode == update ]] || ! is_installed rpi-imager; then
+      apt_ready+=(rpi-imager)
+    else
+      echo "Raspberry Pi Imager is already installed."
+    fi
+
     if [[ -n $os_version ]] && awk -v version="$os_version" 'BEGIN { exit !(version + 0 >= 22.04) }'; then
       if [[ $mode == update ]] || ! is_installed claude-desktop; then
         if prepare_repo "Claude Desktop" \
@@ -290,7 +312,9 @@ else
     if run sudo apt-get update; then
       if ((${#apt_ready[@]})); then
         for apt_app in "${apt_ready[@]}"; do
-          run sudo apt-get install -y --no-install-recommends "$apt_app" ||
+          apt_options=(-y --no-install-recommends)
+          [[ $apt_app != rpi-imager ]] || apt_options=(-y)
+          run sudo apt-get install "${apt_options[@]}" "$apt_app" ||
             fail_app "$apt_app" "apt installation or update failed"
         done
       fi
@@ -298,6 +322,33 @@ else
       apt_refresh_ok=false
       fail_app "Ubuntu apt apps" "apt-get update failed; package installs were skipped"
       echo "Skipping apt installations because repository metadata could not be refreshed." >&2
+    fi
+
+    if [[ $arch == amd64 ]]; then
+      for vendor_app in zoom discord; do
+        case "$vendor_app" in
+          zoom) vendor_url="https://zoom.us/client/latest/zoom_amd64.deb" ;;
+          discord) vendor_url="https://discord.com/api/download?platform=linux&format=deb" ;;
+        esac
+        vendor_deb="$work/$vendor_app.deb"
+        if ! $apt_refresh_ok; then
+          fail_app "$vendor_app" "installation was skipped because apt-get update failed"
+        elif $dry_run; then
+          run curl --proto '=https' --proto-redir '=https' -fL "$vendor_url" -o "$vendor_deb"
+          echo "  would verify the package name and architecture before installing"
+          run sudo apt-get install -y --no-install-recommends "$vendor_deb"
+        elif ! curl --proto '=https' --proto-redir '=https' -fL "$vendor_url" -o "$vendor_deb"; then
+          fail_app "$vendor_app" "could not download the official package"
+        elif [[ "$(dpkg-deb -f "$vendor_deb" Package 2>/dev/null)" != "$vendor_app" ||
+                "$(dpkg-deb -f "$vendor_deb" Architecture 2>/dev/null)" != amd64 ]]; then
+          fail_app "$vendor_app" "the downloaded package name or architecture did not match"
+        else
+          run sudo apt-get install -y --no-install-recommends "$vendor_deb" ||
+            fail_app "$vendor_app" "official package installation or update failed"
+        fi
+      done
+    else
+      manual_app "Zoom and Discord" "this setup has verified official Ubuntu packages only for amd64"
     fi
 
     # GitHub distributes the official desktop app as a standalone .deb. It has
@@ -427,7 +478,7 @@ PY
       fi
     fi
   else
-    manual_app "Claude Desktop, Signal, Tailscale, GitHub Copilot and Obsidian" \
+    manual_app "Claude Desktop, Signal, Tailscale, GitHub Copilot, Obsidian, Zoom, Discord, Google Chrome and Raspberry Pi Imager" \
       "official Linux packages are verified here only for amd64 and arm64"
   fi
 fi

@@ -35,6 +35,20 @@ case ",${TEST_INSTALLED:-}," in
   *) exit 1 ;;
 esac
 EOF
+cat > "$scratch/bin/dpkg-deb" <<'EOF'
+#!/bin/sh
+case "$3" in
+  Package)
+    if [ "${TEST_BAD_PACKAGE:-}" = "$(basename "$2" .deb)" ]; then
+      printf 'unexpected\n'
+    else
+      basename "$2" .deb
+    fi
+    ;;
+  Architecture) printf '%s\n' "${TEST_DEB_ARCH:-amd64}" ;;
+  *) exit 2 ;;
+esac
+EOF
 cat > "$scratch/bin/install" <<'EOF'
 #!/bin/sh
 mode=""
@@ -103,8 +117,10 @@ done
 printf 'curl %s\n' "$url" >> "$TEST_CALLS"
 [ -n "$output" ] || exit 2
 case "$output" in "$TEST_FIXTURE_ROOT"/*) ;; *) exit 97 ;; esac
+case "$url" in *"${TEST_FAIL_DOWNLOAD:-__no_failure__}"*) exit 88 ;; esac
 case "$url" in
   *claude-desktop/key.asc) printf 'CLAUDE KEY\n' > "$output" ;;
+  https://dl.google.com/linux/linux_signing_key.pub) printf 'GOOGLE KEY\n' > "$output" ;;
   *updates.signal.org/desktop/apt/keys.asc) printf 'SIGNAL KEY\n' > "$output" ;;
   *signal-desktop.sources)
     cat > "$output" <<'SIGNAL_SOURCE'
@@ -124,6 +140,9 @@ SIGNAL_SOURCE
     ;;
   *github/app/releases/latest/download/GitHub-Copilot-linux-*.deb)
     printf 'synthetic Copilot package\n' > "$output"
+    ;;
+  https://zoom.us/client/latest/zoom_amd64.deb|https://discord.com/api/download*)
+    printf 'synthetic vendor package\n' > "$output"
     ;;
   *api.github.com/repos/obsidianmd/obsidian-releases/releases/latest)
     version="${TEST_OBSIDIAN_VERSION:-1.0.0}"
@@ -147,6 +166,7 @@ case " $* " in
       *Claude*) fingerprint=31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE ;;
       *Signal*) fingerprint=DBA36B5181D0C816F630E889D980A17457F6FB06 ;;
       *Tailscale*) fingerprint=2596A99EAAB33821893C0A79458CA832957F5868 ;;
+      *Google*) fingerprint="${TEST_GOOGLE_FINGERPRINT:-EB4C1BFD4F042F6DDDCCEC917721F63BD38B4796}" ;;
       *) exit 2 ;;
     esac
     printf 'pub:::::::::\nfpr:::::::::%s:\n' "$fingerprint"
@@ -179,7 +199,7 @@ export TEST_ARCH=amd64 TEST_INSTALLED='' TEST_SNAP_INSTALLED='' TEST_SNAPD_AVAIL
 fail() { echo "FAIL: $*" >&2; exit 1; }
 assert_contains() { grep -qF "$2" "$1" || fail "expected $2"; }
 assert_absent() { ! grep -qF "$2" "$1" || fail "unexpected $2"; }
-for command in sudo apt apt-get snap brew curl gpg install dpkg dpkg-query uname; do
+for command in sudo apt apt-get snap brew curl gpg install dpkg dpkg-query dpkg-deb uname; do
   resolved="$(command -v "$command")"
   case "$resolved" in "$scratch/bin/"*) ;; *) fail "$command is not isolated by a test stub" ;; esac
 done
@@ -206,6 +226,10 @@ TEST_FAIL_WORKTREE_GUARD=1 "$scratch/fixture/scripts/desktop-apps.sh" install --
 assert_contains "$scratch/out" "GitHub-Copilot-linux-x64.deb"
 assert_contains "$scratch/out" "Obsidian x64 AppImage"
 assert_contains "$scratch/out" "snap install slack"
+assert_contains "$scratch/out" "zoom_amd64.deb"
+assert_contains "$scratch/out" "discord.com/api/download"
+assert_contains "$scratch/out" "google-chrome-stable"
+assert_contains "$scratch/out" "apt-get install -y rpi-imager"
 [[ ! -s "$TEST_GUARD_CALLS" ]] || fail "dry run called the worktree guard"
 [[ ! -s "$TEST_CALLS" ]] || fail "dry run called package or network tools"
 
@@ -219,6 +243,20 @@ assert_contains "$scratch/out" "Signal's documented Ubuntu apt repository suppor
 assert_contains "$scratch/out" "snap install firefox"
 assert_absent "$scratch/out" "snap install slack"
 assert_absent "$scratch/out" "snap install telegram-desktop"
+assert_contains "$scratch/out" "Zoom and Discord"
+assert_contains "$scratch/out" "google-chrome-stable"
+assert_contains "$scratch/out" "apt-get install -y rpi-imager"
+assert_absent "$scratch/out" "zoom_amd64.deb"
+assert_absent "$scratch/out" "discord.com/api/download"
+
+# Architectures outside the supported set must not select these packages.
+TEST_ARCH=riscv64 "$scratch/fixture/scripts/desktop-apps.sh" update --dry-run > "$scratch/out" 2>&1 ||
+  fail "unsupported architecture dry run failed"
+assert_contains "$scratch/out" "Zoom, Discord, Google Chrome and Raspberry Pi Imager"
+assert_absent "$scratch/out" "google-chrome-stable"
+assert_absent "$scratch/out" "rpi-imager"
+assert_absent "$scratch/out" "zoom_amd64.deb"
+assert_absent "$scratch/out" "discord.com/api/download"
 
 # Headless setup explicitly leaves desktop apps alone and performs no installs.
 unset DISPLAY WAYLAND_DISPLAY
@@ -242,6 +280,10 @@ assert_contains "$TEST_CALLS" "sudo snap install firefox"
 assert_absent "$TEST_CALLS" "sudo snap install slack"
 assert_absent "$TEST_CALLS" "sudo snap install telegram-desktop"
 assert_absent "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends signal-desktop"
+assert_contains "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends google-chrome-stable"
+assert_contains "$TEST_CALLS" "sudo apt-get install -y rpi-imager"
+assert_absent "$TEST_CALLS" "zoom_amd64.deb"
+assert_absent "$TEST_CALLS" "discord.com/api/download"
 
 # Install with fake package tools. Verify all selected package sources and
 # that the desktop setup never activates a Tailscale connection.
@@ -256,6 +298,10 @@ for expected in \
   "sudo apt-get install -y --no-install-recommends claude-desktop" \
   "sudo apt-get install -y --no-install-recommends signal-desktop" \
   "sudo apt-get install -y --no-install-recommends tailscale" \
+  "sudo apt-get install -y --no-install-recommends google-chrome-stable" \
+  "sudo apt-get install -y rpi-imager" \
+  "https://zoom.us/client/latest/zoom_amd64.deb" \
+  "https://discord.com/api/download?platform=linux&format=deb" \
   "GitHub-Copilot-linux-x64.deb" \
   "Obsidian-1.0.0.AppImage"; do
   assert_contains "$TEST_CALLS" "$expected"
@@ -276,6 +322,10 @@ export TEST_OBSIDIAN_VERSION=2.0.0
 : > "$TEST_CALLS"
 "$scratch/fixture/scripts/desktop-apps.sh" update > "$scratch/out" 2>&1 ||
   fail "managed Obsidian update failed"
+assert_contains "$TEST_CALLS" "zoom_amd64.deb"
+assert_contains "$TEST_CALLS" "discord.com/api/download"
+assert_contains "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends google-chrome-stable"
+assert_contains "$TEST_CALLS" "sudo apt-get install -y rpi-imager"
 assert_contains "$TEST_CALLS" "https://github.com/obsidianmd/obsidian-releases/releases/download/v2.0.0/Obsidian-2.0.0.AppImage"
 assert_contains "$HOME/.local/share/dotfiles-desktop-apps/obsidian/Obsidian.AppImage" \
   "synthetic Obsidian 2.0.0 AppImage"
@@ -324,11 +374,27 @@ if TEST_FAIL_COMMAND='apt-get update' "$scratch/fixture/scripts/desktop-apps.sh"
   fail "apt update failure was reported as success"
 fi
 assert_contains "$scratch/out" "apt-get update failed; package installs were skipped"
-for package in claude-desktop signal-desktop tailscale; do
+for package in claude-desktop signal-desktop tailscale google-chrome-stable; do
   assert_absent "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends $package"
 done
 assert_absent "$TEST_CALLS" "GitHub-Copilot-linux-x64.deb"
+assert_absent "$TEST_CALLS" "zoom_amd64.deb"
+assert_absent "$TEST_CALLS" "discord.com/api/download"
+assert_absent "$TEST_CALLS" "sudo apt-get install -y rpi-imager"
 assert_contains "$TEST_CALLS" "Obsidian-1.0.0.AppImage"
+
+# A wrong package architecture is refused and an apt package failure is reported.
+: > "$TEST_CALLS"
+if TEST_DEB_ARCH=arm64 TEST_FAIL_COMMAND=rpi-imager \
+  "$scratch/fixture/scripts/desktop-apps.sh" update > "$scratch/out" 2>&1; then
+  fail "incorrect architecture and apt install failure were ignored"
+fi
+assert_contains "$scratch/out" "FAILED: zoom: the downloaded package name or architecture"
+assert_contains "$scratch/out" "FAILED: discord: the downloaded package name or architecture"
+assert_contains "$scratch/out" "FAILED: rpi-imager"
+assert_absent "$TEST_CALLS" "/zoom.deb"
+assert_absent "$TEST_CALLS" "/discord.deb"
+assert_contains "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends google-chrome-stable"
 
 # An unexpected existing apt source is preserved, and other apps continue.
 claude_source="$TEST_SYSTEM_ROOT/etc/apt/sources.list.d/claude-desktop.list"
@@ -344,6 +410,21 @@ assert_absent "$TEST_CALLS" "claude-desktop-archive-keyring"
 [[ "$(cat "$claude_source")" == "user-managed repository" ]] ||
   fail "the conflicting apt source was changed"
 rm "$claude_source"
+
+# Reject a wrong signing key, an unexpected package and a failed download
+# while still attempting the remaining applications.
+: > "$TEST_CALLS"
+if TEST_GOOGLE_FINGERPRINT=BAD TEST_BAD_PACKAGE=zoom TEST_FAIL_DOWNLOAD=discord.com \
+  "$scratch/fixture/scripts/desktop-apps.sh" update > "$scratch/out" 2>&1; then
+  fail "invalid vendor downloads were reported as success"
+fi
+assert_contains "$scratch/out" "FAILED: Google Chrome: the downloaded signing key"
+assert_contains "$scratch/out" "FAILED: zoom: the downloaded package name or architecture"
+assert_contains "$scratch/out" "FAILED: discord: could not download"
+assert_absent "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends google-chrome-stable"
+assert_absent "$TEST_CALLS" "/zoom.deb"
+assert_contains "$TEST_CALLS" "sudo apt-get install -y rpi-imager"
+assert_contains "$TEST_CALLS" "Obsidian-1.0.0.AppImage"
 
 # One app failure must not stop other installs; retrying the same command can
 # then finish successfully.

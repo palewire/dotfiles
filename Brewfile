@@ -26,6 +26,7 @@ brew "fzf"
 brew "uv"
 brew "pnpm"
 brew "gnupg"
+brew "syncthing"
 
 # Shell extras that .zshrc loads when they are installed (the two zsh plugins come from oh-my-zsh, see bootstrap.sh)
 brew "zoxide"

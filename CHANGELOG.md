@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Install Zoom, Discord, Google Chrome and Raspberry Pi Imager on supported Mac and Ubuntu systems, and Syncthing through the shared Homebrew tools without starting or configuring it.
 - Document private SSH connections over Tailscale and safe migration to a new computer.
 
 ### Changed

@@ -18,13 +18,13 @@ Run `make doctor` for a read-only, local check of representative tools, Git sign
 
 ## Keeping up to date
 
-`make update` pulls the latest repo, updates the tools, agent CLIs and desktop apps, relinks the files and shows which private values are due for rotation. Desktop-app update errors are reported after the other update steps finish. If Ubuntu's apt index refresh fails, apt-managed apps and the GitHub Copilot `.deb` are skipped rather than installed against stale package information; independent Snap and AppImage updates are still attempted. Retry with `make desktop-apps`.
+`make update` pulls the latest repo, updates the tools, agent CLIs and desktop apps, relinks the files and shows which private values are due for rotation. Desktop-app update errors are reported after the other update steps finish. If Ubuntu's apt index refresh fails, apt-managed apps and the GitHub Copilot, Zoom and Discord `.deb` packages are skipped rather than installed against stale package information; independent Snap and AppImage updates are still attempted. Retry with `make desktop-apps`.
 
 ## Desktop apps
 
-On macOS, `Brewfile.mac` installs Slack, Signal, Telegram, Claude Desktop, the official GitHub Copilot app, Obsidian, Tailscale and Firefox. It also installs OpenAI's current ChatGPT desktop app. The separate Codex desktop app cask is deprecated; the current ChatGPT app includes a Codex mode, so use that app when you want Codex on a Mac. These are vendor casks, not third-party wrappers. Homebrew updates them through `make update` or `make desktop-apps`.
+On macOS, `Brewfile.mac` installs Slack, Signal, Telegram, Claude Desktop, the official GitHub Copilot app, Obsidian, Tailscale, Firefox, Zoom, Discord, Google Chrome and Raspberry Pi Imager. It also installs OpenAI's current ChatGPT desktop app. The separate Codex desktop app cask is deprecated; the current ChatGPT app includes a Codex mode, so use that app when you want Codex on a Mac. These are vendor casks, not third-party wrappers. Homebrew updates them through `make update` or `make desktop-apps`.
 
-On Ubuntu, `make bootstrap` installs official packages where the vendor's current Ubuntu support is verified. `make update` refreshes packages from apt repositories and snaps, then downloads and updates GitHub Copilot and Obsidian from their official release pages:
+On Ubuntu, `make bootstrap` installs official packages where available. `make update` refreshes packages from apt repositories and snaps and downloads current direct-release packages:
 
 | App | Ubuntu setup |
 | --- | --- |
@@ -36,8 +36,14 @@ On Ubuntu, `make bootstrap` installs official packages where the vendor's curren
 | Obsidian | Official x64 or arm64 [AppImage](https://obsidian.md/download), installed under `~/.local/share/dotfiles-desktop-apps/` with an applications-menu launcher. `make update` checks that the release link belongs to [Obsidian's official release repository](https://github.com/obsidianmd/obsidian-releases/releases/latest) and only replaces files marked as managed by this setup. |
 | Tailscale | Tailscale's [signed Ubuntu apt repository](https://tailscale.com/docs/install/linux) on amd64 or arm64. The client is installed but is not activated; run `sudo tailscale up` yourself only when ready to join a tailnet. |
 | Firefox | Mozilla's [verified Snap](https://snapcraft.io/firefox) on amd64 or arm64. |
+| Zoom | Zoom's [latest Ubuntu `.deb`](https://zoom.us/client/latest/zoom_amd64.deb) on amd64. Downloaded again for updates. |
+| Discord | Discord's [latest Linux `.deb`](https://discord.com/api/download?platform=linux&format=deb) on amd64. Downloaded again for updates. |
+| Google Chrome | Google's [signed apt repository](https://www.google.com/linuxrepositories/) on amd64 or arm64. |
+| Raspberry Pi Imager | Ubuntu's [`rpi-imager`](https://packages.ubuntu.com/noble/rpi-imager) package on amd64 or arm64. Enable Ubuntu's Universe repository if needed; the Ubuntu release may be older than Raspberry Pi's latest release. |
 
-Slack and Telegram are not installed automatically on Ubuntu arm64 because this setup has not verified their official package architecture. Use their download pages to check current support before installing manually. Firefox's official Snap is supported on both amd64 and arm64. Ubuntu installations without a graphical session skip desktop apps and Tailscale setup and say so; run `make desktop-apps` from a desktop session to retry. If Ubuntu's Snap service is unavailable, the Snap apps fail visibly while apt and direct-download apps are still attempted. Setup reports failures and exits nonzero rather than claiming that missing apps were installed.
+Slack, Telegram, Zoom and Discord are not installed automatically on Ubuntu arm64 because their official Ubuntu packages were not verified here. Check the vendors' download pages for current support. Zoom's attempted arm64 latest URL did not provide an available package. Zoom and Discord downloads use HTTPS and are checked for the expected package name and architecture, but this setup does not verify a separate signature or checksum for those downloads. Ubuntu installations without a graphical session skip desktop apps and Tailscale setup and say so; run `make desktop-apps` from a desktop session to retry. If Ubuntu's Snap service is unavailable, the Snap apps fail visibly while apt and direct-download apps are still attempted. Setup reports failures and exits nonzero rather than claiming that missing apps were installed.
+
+The shared `Brewfile` installs and updates [Syncthing](https://syncthing.net/) on macOS and Ubuntu, including headless machines. It does not start Syncthing or configure its service, devices or folders. Follow the [Syncthing getting-started guide](https://docs.syncthing.net/intro/getting-started.html) when ready; manage any existing configuration yourself.
 
 OpenAI's current ChatGPT desktop app includes a Codex mode, according to [OpenAI's desktop quickstart](https://developers.openai.com/codex/app/); Homebrew recommends the `chatgpt` cask instead of the deprecated `codex-app` cask. OpenAI's current download page calls out macOS Apple Silicon, so check the vendor's current support before relying on Codex on an Intel Mac. This setup does not claim that a Linux Codex desktop app is available: no official Linux desktop package was verified. The GitHub Copilot app is a separate product from Microsoft Copilot and from GitHub Copilot CLI; this setup installs GitHub's official desktop app, not Microsoft Copilot.
 
@@ -105,7 +111,7 @@ Codex, Copilot and generic agents read short files that point back to `.claude/C
 
 ## Ghostty and Byobu
 
-The shared Ghostty config uses IBM Plex Mono, the light and dark Catppuccin themes, and the existing window and notification preferences. Its scrollback limit is 52,428,800 **bytes** (50 MiB), not lines. Byobu keeps its own history separately; use its copy mode to scroll through it.
+The shared Ghostty config uses IBM Plex Mono and a dark Catppuccin theme and window regardless of the system appearance. It keeps the existing notification preferences. Its scrollback limit is 52,428,800 **bytes** (50 MiB), not lines. Byobu keeps its own history separately; use its copy mode to scroll through it.
 
 On macOS, the Brewfile installs Ghostty, Byobu and the font. On Ubuntu, bootstrap installs zsh and Byobu and, when available, the `fonts-ibm-plex` apt package (in Ubuntu's multiverse repository). Enable multiverse and install that package if bootstrap reports it unavailable. Bootstrap installs oh-my-zsh on both systems. Ubuntu Ghostty is a separate step: Ubuntu 26.04 and later offer `sudo apt install ghostty`; for older releases consult [Ghostty's installation guide](https://ghostty.org/docs/install/binary) for a community package or [build from source](https://ghostty.org/docs/install/build). Community packages are not official Ghostty binaries. Verify the font with `ghostty +list-fonts` and the config with `ghostty +validate-config`.
 
