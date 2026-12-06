@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Keep Chrome's apt setup compatible with Google's package-managed source and key; skip already installed Zoom and Discord during initial setup.
 - Keep Ghostty's terminal and window dark regardless of the system appearance.
 
 ## [3.0.0] - 2026-12-05

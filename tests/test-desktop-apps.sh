@@ -101,6 +101,28 @@ printf 'sudo %s\n' "$*" >> "$TEST_CALLS"
 case "$*" in
   *"${TEST_FAIL_COMMAND:-__no_failure__}"*) exit 88 ;;
 esac
+if [ "${TEST_SIMULATE_CHROME:-0}" = 1 ]; then
+  if [ "$1" = install ]; then
+    "$@"
+  elif [ "$*" = "apt-get install -y --no-install-recommends google-chrome-stable" ]; then
+    source="$TEST_SYSTEM_ROOT/etc/apt/sources.list.d/google-chrome.sources"
+    key="$TEST_SYSTEM_ROOT/usr/share/keyrings/google-chrome.gpg"
+    cat > "$source" <<CHROME_SOURCE
+### THIS FILE IS AUTOMATICALLY CONFIGURED ###
+# Changes to this file will not be preserved.
+# This file will not be recreated if removed.
+X-Repolib-Name: Google Chrome
+Types: deb
+URIs: https://dl.google.com/linux/chrome-stable/deb/
+Suites: stable
+Components: main
+Architectures: $TEST_ARCH
+Signed-By: $key
+CHROME_SOURCE
+    printf 'synthetic Google package key with updated subkeys\n' > "$key"
+    rm -f "$TEST_SYSTEM_ROOT/etc/apt/sources.list.d/google-chrome.list"
+  fi
+fi
 exit 0
 EOF
 cat > "$scratch/bin/curl" <<'EOF'
@@ -166,6 +188,7 @@ case " $* " in
       *Claude*) fingerprint=31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE ;;
       *Signal*) fingerprint=DBA36B5181D0C816F630E889D980A17457F6FB06 ;;
       *Tailscale*) fingerprint=2596A99EAAB33821893C0A79458CA832957F5868 ;;
+      *google-chrome.gpg) fingerprint="${TEST_EXISTING_GOOGLE_FINGERPRINT:-EB4C1BFD4F042F6DDDCCEC917721F63BD38B4796}" ;;
       *Google*) fingerprint="${TEST_GOOGLE_FINGERPRINT:-EB4C1BFD4F042F6DDDCCEC917721F63BD38B4796}" ;;
       *) exit 2 ;;
     esac
@@ -458,6 +481,111 @@ for app in slack telegram-desktop firefox; do
 done
 assert_contains "$TEST_CALLS" "sudo apt-get update"
 assert_contains "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends $scratch/fixture/.desktop-apps-work"
+
+# Mimic Google's post-install script: it replaces its deb822 source and key,
+# and removes the old list it recognizes. Repeated updates must accept its key.
+chrome_system="$scratch/chrome-system"
+mkdir -p "$chrome_system/etc/apt/sources.list.d" "$scratch/chrome-home"
+export HOME="$scratch/chrome-home" TEST_SYSTEM_ROOT="$chrome_system"
+export DESKTOP_APPS_SYSTEM_ROOT="$chrome_system" TEST_SIMULATE_CHROME=1
+export TEST_INSTALLED='' TEST_ARCH=amd64
+legacy="$chrome_system/etc/apt/sources.list.d/google-chrome.list"
+chrome_source="$chrome_system/etc/apt/sources.list.d/google-chrome.sources"
+chrome_key="$chrome_system/usr/share/keyrings/google-chrome.gpg"
+printf 'deb [arch=amd64,arm64 signed-by=%s/usr/share/keyrings/google-chrome-keyring.asc] https://dl.google.com/linux/chrome/deb/ stable main\n' \
+  "$chrome_system" > "$legacy"
+: > "$TEST_CALLS"
+"$scratch/fixture/scripts/desktop-apps.sh" install > "$scratch/out" 2>&1 ||
+  { cat "$scratch/out" >&2; fail "Chrome initial installation failed"; }
+[[ ! -e $legacy ]] || fail "Google package fixture did not remove the legacy list"
+assert_contains "$chrome_source" "URIs: https://dl.google.com/linux/chrome-stable/deb/"
+assert_contains "$chrome_source" "Signed-By: $chrome_key"
+assert_contains "$chrome_key" "updated subkeys"
+export TEST_INSTALLED=google-chrome-stable,zoom,discord
+: > "$TEST_CALLS"
+"$scratch/fixture/scripts/desktop-apps.sh" install > "$scratch/out" 2>&1 ||
+  fail "repeat install with installed Chrome, Zoom and Discord failed"
+assert_absent "$TEST_CALLS" "zoom_amd64.deb"
+assert_absent "$TEST_CALLS" "discord.com/api/download"
+assert_absent "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends google-chrome-stable"
+assert_contains "$scratch/out" "zoom is already installed"
+assert_contains "$scratch/out" "discord is already installed"
+export TEST_INSTALLED=google-chrome-stable,zoom
+: > "$TEST_CALLS"
+"$scratch/fixture/scripts/desktop-apps.sh" install > "$scratch/out" 2>&1 ||
+  fail "partial Zoom and Discord installation failed"
+assert_absent "$TEST_CALLS" "zoom_amd64.deb"
+assert_contains "$TEST_CALLS" "discord.com/api/download"
+export TEST_INSTALLED=google-chrome-stable,zoom,discord
+for iteration in 1 2; do
+  : > "$TEST_CALLS"
+  "$scratch/fixture/scripts/desktop-apps.sh" update > "$scratch/out" 2>&1 ||
+    { cat "$scratch/out" >&2; fail "Chrome repeat update $iteration failed"; }
+  assert_contains "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends google-chrome-stable"
+  assert_contains "$TEST_CALLS" "zoom_amd64.deb"
+  assert_contains "$TEST_CALLS" "discord.com/api/download"
+  assert_contains "$chrome_key" "updated subkeys"
+done
+
+# Preserve unrelated legacy and deb822 files, and reject another definition
+# of the stable repository before adding a conflicting Signed-By setting.
+printf 'deb https://unrelated.invalid/ stable main\n' > "$legacy"
+: > "$TEST_CALLS"
+if "$scratch/fixture/scripts/desktop-apps.sh" update > "$scratch/out" 2>&1; then
+  fail "unrelated Chrome legacy list was accepted"
+fi
+assert_contains "$scratch/out" "existing google-chrome.list needs manual review"
+assert_contains "$legacy" "unrelated.invalid"
+assert_absent "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends google-chrome-stable"
+rm "$legacy"
+printf 'user-managed source\n' > "$chrome_source"
+: > "$TEST_CALLS"
+if "$scratch/fixture/scripts/desktop-apps.sh" update > "$scratch/out" 2>&1; then
+  fail "unrelated Chrome deb822 source was accepted"
+fi
+assert_contains "$scratch/out" "existing apt source differs"
+assert_contains "$chrome_source" "user-managed source"
+assert_absent "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends google-chrome-stable"
+rm "$chrome_source"
+printf 'deb [signed-by=/different.gpg] https://dl.google.com/linux/chrome-stable/deb/ stable main\n' \
+  > "$chrome_system/etc/apt/sources.list.d/other.list"
+: > "$TEST_CALLS"
+if "$scratch/fixture/scripts/desktop-apps.sh" update > "$scratch/out" 2>&1; then
+  fail "a competing Chrome source was accepted"
+fi
+assert_contains "$scratch/out" "another apt source references Chrome"
+[[ ! -e $chrome_source ]] || fail "a conflicting Chrome source was added"
+assert_absent "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends google-chrome-stable"
+rm "$chrome_system/etc/apt/sources.list.d/other.list"
+mkdir -p "$chrome_system/etc/apt/trusted.gpg.d"
+legacy_key="$chrome_system/etc/apt/trusted.gpg.d/google-chrome.gpg"
+printf 'user-managed trusted key\n' > "$legacy_key"
+: > "$TEST_CALLS"
+if "$scratch/fixture/scripts/desktop-apps.sh" update > "$scratch/out" 2>&1; then
+  fail "a user-managed legacy trusted key was accepted"
+fi
+assert_contains "$scratch/out" "existing legacy trusted key needs manual review"
+assert_contains "$legacy_key" "user-managed trusted key"
+assert_absent "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends google-chrome-stable"
+rm "$legacy_key"
+if TEST_EXISTING_GOOGLE_FINGERPRINT=BAD \
+  "$scratch/fixture/scripts/desktop-apps.sh" update > "$scratch/out" 2>&1; then
+  fail "an unexpected existing Chrome signing key was accepted"
+fi
+assert_contains "$scratch/out" "existing repository key differs"
+assert_contains "$chrome_key" "updated subkeys"
+rm -rf "$chrome_system"
+mkdir -p "$chrome_system"
+export TEST_ARCH=arm64 TEST_INSTALLED=''
+"$scratch/fixture/scripts/desktop-apps.sh" install > "$scratch/out" 2>&1 ||
+  { cat "$scratch/out" >&2; fail "arm64 Chrome initial installation failed"; }
+assert_contains "$chrome_source" "Architectures: arm64"
+export TEST_INSTALLED=google-chrome-stable
+"$scratch/fixture/scripts/desktop-apps.sh" update > "$scratch/out" 2>&1 ||
+  { cat "$scratch/out" >&2; fail "arm64 Chrome repeat update failed"; }
+unset TEST_SIMULATE_CHROME
+export HOME="$scratch/home" TEST_SYSTEM_ROOT="$scratch/system" TEST_INSTALLED='' TEST_ARCH=amd64
+export DESKTOP_APPS_SYSTEM_ROOT="$scratch/system"
 
 # The Make target must stop at the guard on both platform paths. These fixture
 # commands record calls only; no package manager or app installer can run.
