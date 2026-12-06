@@ -10,6 +10,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Document private SSH connections over Tailscale and safe migration to a new computer.
 
+### Changed
+
+- Keep Ghostty's terminal and window dark regardless of the system appearance.
+
 ## [3.0.0] - 2026-12-05
 
 ### Added
