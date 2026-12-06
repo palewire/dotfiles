@@ -93,7 +93,7 @@ For Codex, bootstrap installs the CLI but does not configure a company gateway. 
 
 ## Developing safely
 
-Live links should point to a normal checkout that will stay in place, not a temporary Git worktree. `make install`, `make bootstrap`, `make update` and `make desktop-apps` refuse linked worktrees before changing anything. Dry runs are allowed; `make pull-settings` only copies settings into the checkout. Use the normal checkout to install the finished changes.
+Live links created by this dotfiles repo should point to a normal checkout that will stay in place, not a temporary Git worktree. This repo's `make install`, `make bootstrap`, `make update` and `make desktop-apps` refuse linked worktrees before changing anything; this restriction does not prohibit project-specific setup in other repositories. Dry runs are allowed; `make pull-settings` only copies settings into the checkout. Use the normal checkout to install the finished changes.
 
 To try a real install safely, create a **separate clone**, set `HOME` to a new empty directory reserved for the test, and run `./install.sh` there. Do not remove that clone until you are finished inspecting the test home: its links point to the clone. Never run a real bootstrap in a test home; it also installs system packages. `make test` runs isolated tests without touching your live configuration.
 
@@ -217,7 +217,7 @@ When moving to a new computer:
 - [ ] Create `~/.gitconfig.local` and `~/.zshrc.local` by hand. Keep secrets out of this public repo; get fresh credentials where practical rather than blindly copying them. Store private values in your password manager and `~/.zshrc.local`.
 - [ ] If using Codex with the company gateway, recreate `~/.codex/config.toml` from the company's instructions and sign in using its approved method. Keep the gateway address and credentials out of this repo.
 - [ ] Run the company's certificate tool on the new Mac to add `REQUESTS_CA_BUNDLE`, `NODE_EXTRA_CA_CERTS` and similar lines to `~/.zprofile`; don't copy those lines from the old Mac.
-- [ ] Review `~/.ssh`, `~/.gnupg`, `~/.aws` and project `.env` files. Reissue keys and credentials where practical; securely transfer only what you still need, outside this repo. Follow the [SSH over Tailscale checklist](#ssh-over-tailscale) for SSH. For AWS, check access with `aws sts get-caller-identity --profile NAME`.
+- [ ] Review `~/.ssh`, `~/.gnupg`, `~/.aws` and project `.env` files. Reissue keys and credentials where practical. If transferring a project `.env` to the new Mac, follow workplace rules and use an approved method and trusted destination. Keep it outside this repo. Follow the [SSH over Tailscale checklist](#ssh-over-tailscale) for SSH. For AWS, check access with `aws sts get-caller-identity --profile NAME`.
 - [ ] Set the Node default with `fnm default lts-latest`. For Ruby, run `mise settings add idiomatic_version_file_enable_tools ruby` and `mise use --global ruby@4.0`. Run the coding-agent CLIs only after reviewing the sign-in and work-account guidance above, then run `make install`.
 - [ ] Sign in to GitHub with `gh auth login` and 1Password; turn on “Integrate with 1Password CLI” in Settings, Developer, then check `op account list`.
 - [ ] Test your work, apps, sign-ins, network access and developer tools on the new Mac. Keep the old Mac until everything you need works; then erase or return it using company instructions.
@@ -240,7 +240,7 @@ This zsh configuration does not set `UV_ENV_FILE` automatically. This avoids sil
 
 The installed `.gitconfig` uses this repo's `.gitignore` as a global Git excludes file. It ignores `.env` and `.env.*` across repositories, except `.env.example`. Existing tracked files stay tracked, and per-repository rules can differ. Some `.env.*` files are intended as tracked, non-secret configuration; `.env.example` remains available for examples, but review files for secrets before adding them.
 
-Ignored files do not appear in new Git worktrees. Create a file only in a worktree you trust, and do not copy credentials into agent worktrees automatically. For a command that should use a trusted project's file, run uv with an explicit path:
+Ignored files do not appear in new Git worktrees. An existing real `.env` may be copied or symlinked between local worktrees of the same project without separate approval for each copy, including through project setup such as the template's bootstrap symlink. Do not overwrite an existing destination. Agents may transfer it to another machine or service only with the user's explicit approval and a trusted destination; use an approved method and follow workplace rules. For a command that should use a trusted project's file, run uv with an explicit path:
 
 ```sh
 cd /path/to/trusted/project
@@ -249,7 +249,7 @@ env -u UV_ENV_FILE uv run --env-file "$PWD/.env" -- python app.py
 
 Use the project's absolute `.env` path when running from a nested directory or with `uv --directory`. uv reports an error if the requested file is missing. The file is passed to that command; it is not loaded into the shell. Do not `source` it as shell code. Values already exported in the process take precedence over values in the file. An absolute path selects which file uv reads, but does not restrict the command's access to other files.
 
-Agents should use synthetic values for tests and treat inherited variables as private. They must not inspect or print a real `.env`. Copying or linking one into a trusted worktree requires your explicit approval; only authorize use of real credentials when necessary.
+Agents should use synthetic values for tests and treat inherited variables as private. They must not inspect, print, log, summarize, or commit real `.env` contents or inherited environment values. Copying or linking is not permission to read or use those values: only load a real `.env` into a command when the user explicitly authorizes it and identifies the worktree as trusted. Do not `source` it as shell code.
 
 ### Rotating a key
 
