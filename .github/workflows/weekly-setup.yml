@@ -1,0 +1,95 @@
+name: Weekly setup
+
+on:
+  schedule:
+    - cron: "23 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      HOMEBREW_NO_ENV_HINTS: "1"
+      NONINTERACTIVE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare isolated home and Homebrew
+        shell: bash
+        run: |
+          set -euo pipefail
+          home="$GITHUB_WORKSPACE/.weekly-home"
+          if [[ -e "$home" || -L "$home" ]]; then
+            echo "Test home already exists; refusing to use it." >&2
+            exit 1
+          fi
+          mkdir "$home"
+          {
+            echo "HOME=$home"
+            echo "XDG_CONFIG_HOME=$home/.config"
+            echo "XDG_CACHE_HOME=$home/.cache"
+            echo "XDG_DATA_HOME=$home/.local/share"
+            echo "FNM_DIR=$home/.fnm"
+          } >> "$GITHUB_ENV"
+          case "$RUNNER_OS" in
+            macOS)
+              if [[ -x /opt/homebrew/bin/brew ]]; then brew=/opt/homebrew/bin/brew
+              elif [[ -x /usr/local/bin/brew ]]; then brew=/usr/local/bin/brew
+              else echo "Homebrew is missing on this runner." >&2; exit 1; fi ;;
+            Linux)
+              brew=/home/linuxbrew/.linuxbrew/bin/brew
+              [[ -x "$brew" ]] || { echo "Homebrew is missing on this runner." >&2; exit 1; } ;;
+            *) echo "Unsupported runner: $RUNNER_OS" >&2; exit 1 ;;
+          esac
+          echo "BREW_BIN=$brew" >> "$GITHUB_ENV"
+      - name: Install required Homebrew tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          eval "$("$BREW_BIN" shellenv)"
+          brew install jq fnm pnpm
+          echo "$(brew --prefix)/bin" >> "$GITHUB_PATH"
+      - name: Install dotfiles and real zsh plugins
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://github.com/ohmyzsh/ohmyzsh.git "$HOME/.oh-my-zsh"
+          ./install.sh --dry-run
+          ./install.sh
+          test -L "$HOME/.zshrc"
+          test -L "$HOME/.claude/CLAUDE.md"
+          test ! -e "$HOME/.github"
+          jq -e 'has("env") | not' "$HOME/.claude/settings.json" > /dev/null
+          if grep -q __HOME__ "$HOME/.claude/settings.json"; then
+            echo "Settings still contain the home placeholder." >&2
+            exit 1
+          fi
+          test -d "$HOME/.oh-my-zsh/custom/plugins/zsh-autosuggestions/.git"
+          test -d "$HOME/.oh-my-zsh/custom/plugins/zsh-syntax-highlighting/.git"
+          output="$(./install.sh)"
+          echo "$output"
+          [[ "$output" == *"already linked: .zshrc"* ]]
+      - name: Install and check deployment tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./scripts/deployment-tools.sh
+          case "$RUNNER_OS" in
+            macOS) pnpm_home="$HOME/Library/pnpm" ;;
+            Linux) pnpm_home="$HOME/.local/share/pnpm" ;;
+          esac
+          test -x "$pnpm_home/cf"
+          test -x "$pnpm_home/vercel"
+          fnm exec --using=lts-latest "$pnpm_home/cf" --version
+          fnm exec --using=lts-latest "$pnpm_home/vercel" --version

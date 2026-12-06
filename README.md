@@ -97,6 +97,14 @@ Live links should point to a normal checkout that will stay in place, not a temp
 
 To try a real install safely, create a **separate clone**, set `HOME` to a new empty directory reserved for the test, and run `./install.sh` there. Do not remove that clone until you are finished inspecting the test home: its links point to the clone. Never run a real bootstrap in a test home; it also installs system packages. `make test` runs isolated tests without touching your live configuration.
 
+### Weekly setup check
+
+GitHub runs [Weekly setup](.github/workflows/weekly-setup.yml) every Monday at 09:23 UTC and can also run it from the Actions tab with **Run workflow** after the workflow is on the default branch. Each job has a 45-minute limit and uses a disposable GitHub-hosted Ubuntu or macOS runner. The existing pull request checks still run separately.
+
+The check uses an empty home and the normal checkout's actual `install.sh` twice, including real downloads of oh-my-zsh and its two plugins. It installs or reuses Homebrew's jq, fnm and pnpm, then runs the actual deployment-tools script to download the latest LTS Node and install Cloudflare's `cf` and Vercel CLIs, checking their versions without signing in. The runner must already have Homebrew; a missing installation is an explicit failure. Existing runner packages may be reused, so this is not a fresh-machine package test.
+
+This is **not** a full bootstrap: it does not install all Brewfile tools, run the agent CLI installers, install desktop apps or test a graphical session, authenticate, configure credentials, or exercise the Homebrew or oh-my-zsh bootstrap installers. Ubuntu runners are headless; macOS casks and vendor downloads can have platform, licensing or GUI requirements that this check does not cover. Network, vendor or package changes can cause failures. To validate a workflow change end to end, after it is available on the default branch, run it manually from Actions, inspect both jobs and their install/version checks, and investigate failures before relying on the weekly schedule. Do not run these installation steps on your own machine as a substitute.
+
 To exercise actual Byobu and tmux as well, set `TEST_REAL_OMZ` to a clean checkout of [oh-my-zsh](https://github.com/ohmyzsh/ohmyzsh), then run `make test-terminal-real`. It uses a private test home, a pseudo-terminal and its own tmux socket; it never attaches to the default socket. It blocks Byobu's name-based process cleanup and its old global screen-flag cleanup, and disables the background package-update indicator in the test. If Ghostty is installed, set `TEST_GHOSTTY_RESOURCES` to its `ghostty` resources directory to check the real zsh integration too. The test needs `byobu-tmux`, `tmux`, Python 3 and zsh.
 
 ## What the installer does
