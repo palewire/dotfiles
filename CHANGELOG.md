@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Add `git ap` for patch staging, show the diff in the commit message editor, and list recently committed branches first.
 - Keep Chrome's apt setup compatible with Google's package-managed source and key; skip already installed Zoom and Discord during initial setup.
 - Keep Ghostty's terminal and window dark regardless of the system appearance.
 
