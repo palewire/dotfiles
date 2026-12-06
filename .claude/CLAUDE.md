@@ -73,9 +73,7 @@ Use the `gh` command-line interface and the `palewire` user to interact with Git
 
 When you launch off on a new plan, make a new companion issue in the repository to track the work. It should include a broad overview of the mission, the goals you aim to achieve, and any relevant context or background information. It should minimize jargon and be written in a way that is easy for people who aren't developers to understand. If it's a sweeping or complex plan, make subissues for the individual components to keep things organized.
 
-When submitting pull requests, respond to all review comments unless I tell you otherwise. If CI is failing, fix it before I ask you to. Explain what you changed and why in plain language, then resolve the comment so it doesn't linger.
-
-Use `gh stack` to manage dependent pull requests.
+When submitting pull requests, respond to all review comments unless I tell you otherwise. If CI is failing, fix it before I ask you to. Give a detailed explanation in plain language of what you changed and why, then resolve the comment so it doesn't linger.
 
 When you encounter problems with the repository's setup for agents, worktrees, or GitHub, proactively suggest fixes we can make as patches and pull requests in other sessions.
 
@@ -88,7 +86,7 @@ My company also includes a nonsense CI step called "WIP" that should always be i
 ## Private project environment files
 
 - Treat `.env` files and inherited environment variables as private. Never inspect, print, log, summarize, or commit a real `.env` file or inherited environment values.
-- Use synthetic values for tests. An existing real `.env` may be copied or symlinked between local worktrees of the same project without separate approval for each copy, including through project setup such as the template's bootstrap symlink. Do not overwrite an existing destination or transfer the file to another machine or service. This permission covers copying or linking only, not reading or using the values.
+- Use synthetic values for tests. An existing real `.env` may be copied or symlinked between local worktrees of the same project without separate approval for each copy, including through project setup such as the template's bootstrap symlink. Do not overwrite an existing destination. Transferring the file to another machine or service requires the user's explicit approval and a trusted destination. This permission covers copying or linking only, not reading or using the values.
 - Do not load a real `.env` into a command unless the user explicitly asks and identifies the worktree as trusted. Do not use `source` or `.` to load `.env` files as shell code.
 - By default, clear an inherited `UV_ENV_FILE` when running uv in an agent-managed worktree. If the user explicitly authorizes a trusted `.env`, select it for that command with `uv run --env-file /absolute/path/to/.env ...`; an explicit path does not limit what the command can access.
 - Environment variables already present in the process take precedence over values in the env file. Avoid commands that expose either set of values in output.
