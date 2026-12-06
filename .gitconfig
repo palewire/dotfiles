@@ -11,12 +11,16 @@
         po = pull origin
         p  = push
         a  = add
+        ap = add --patch
 [core]
         editor = vim
         excludesfile = ~/.gitignore
         pager = delta
 [commit]
         gpgsign = true
+        verbose = true
+[branch]
+        sort = -committerdate
 [gpg]
         program = gpg
 [pack]

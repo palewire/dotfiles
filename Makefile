@@ -42,6 +42,7 @@ doctor: ## Check setup without changing it or showing private values
 	@./doctor.sh
 
 test: ## Run setup safety tests
+	sh ./tests/test-git-settings.sh
 	./tests/test-setup.sh
 	./tests/test-bootstrap.sh
 	./tests/test-agent-cli.sh
