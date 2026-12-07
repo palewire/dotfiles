@@ -16,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- `make update` no longer stops at pnpm's build approval prompt for Cloudflare's `workerd`. Setup now approves that one package at install time with `--allow-build=workerd`; no other build script is approved ([#79]).
 - `make update` no longer stops on the Codex installer's questions ("Start Codex now?" and whether to remove an older Codex) when run in a real terminal. The installer now runs in its non-interactive mode and answers no to both ([#77]).
 - `make update` and `make desktop-apps` no longer download Zoom, the GitHub Copilot app and Obsidian again when the latest version is already installed, which was about 850 MB each time. The version is read from the vendor's download link (Zoom, Copilot) or the latest release (Obsidian). If it cannot be read, the download still happens ([#73]).
 - The Ubuntu desktop apps step waits up to ten minutes for the package lock when Ubuntu's background updater is running, instead of failing every apt install at once. A Snap app that is open (Firefox, usually) is now a note, not a failure ([#71]).
@@ -170,3 +171,4 @@ First numbered release.
 [#73]: https://github.com/palewire/dotfiles/issues/73
 [#75]: https://github.com/palewire/dotfiles/issues/75
 [#77]: https://github.com/palewire/dotfiles/issues/77
+[#79]: https://github.com/palewire/dotfiles/issues/79

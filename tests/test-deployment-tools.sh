@@ -64,8 +64,8 @@ for TEST_OS in Darwin Linux; do
   if [[ "$TEST_OS" == Darwin ]]; then expected="$HOME/Library/pnpm"; else expected="$HOME/.local/share/pnpm"; fi
   grep -qFx "home $expected" "$TEST_CALLS" || fail "$TEST_OS pnpm home"
   grep -qFx "fnm install --lts" "$TEST_CALLS" || fail "Node install missing"
-  grep -qFx "pnpm --config.engine-strict=true --config.global-bin-dir=$expected add --global cf@latest vercel@latest" "$TEST_CALLS" || fail "package selection or global bin directory"
-  grep -qF "may require manual build approval" "$scratch/out" || fail "approval guidance missing"
+  grep -qFx "pnpm --config.engine-strict=true --config.global-bin-dir=$expected add --global --allow-build=workerd cf@latest vercel@latest" "$TEST_CALLS" || fail "package selection or global bin directory"
+  grep -qF "Only Cloudflare's workerd build was approved" "$scratch/out" || fail "approval note missing"
 done
 
 : > "$TEST_CALLS"
