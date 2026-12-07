@@ -11,6 +11,10 @@ export PATH="$scratch/bin:/usr/bin:/bin" SHELL=/usr/bin/zsh
 
 cat > "$scratch/bin/curl" <<'EOF'
 #!/bin/sh
+# A header-only request (used to read the latest Copilot CLI version) downloads nothing.
+case "$*" in
+  *-sI*) printf 'curl-head\n' >> "$TEST_CALLS"; printf '%s' "${TEST_COPILOT_REDIRECT:-}"; exit 0 ;;
+esac
 printf 'curl %s\n' "$*" >> "$TEST_CALLS"
 case "$*" in
   *"${TEST_FAIL_URL:-}"*) [ -z "${TEST_FAIL_URL:-}" ] || exit 23 ;;
@@ -27,6 +31,10 @@ cat >/dev/null
 [ -z "${TEST_FAIL_INSTALLER:-}" ] || exit 24
 EOF
 done
+cat > "$scratch/bin/copilot" <<'EOF'
+#!/bin/sh
+printf 'GitHub Copilot CLI %s.\nRun copilot update to check for updates.\n' "${TEST_COPILOT_VERSION:-0.0.1}"
+EOF
 chmod +x "$scratch/bin/"*
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
@@ -62,6 +70,22 @@ assert_contains "$scratch/out" "would install Claude Code"
 assert_contains "$scratch/out" "would install OpenAI Codex CLI"
 assert_contains "$scratch/out" "would install GitHub Copilot CLI"
 [[ ! -e "$scratch/calls" ]] || fail "dry run contacted an installer"
+
+# The Copilot CLI is not downloaded again when the latest version is installed,
+# and is installed when it is older or the version cannot be read.
+export TEST_COPILOT_REDIRECT=https://github.com/github/copilot-cli/releases/download/v1.0.122/copilot-linux-x64.tar.gz
+rm -f "$scratch/calls"
+TEST_COPILOT_VERSION=1.0.122 /bin/bash "$repo/scripts/agent-cli.sh" update >"$scratch/out"
+assert_contains "$scratch/out" "GitHub Copilot CLI is already up to date."
+! grep -qF "gh.io/copilot-install" "$scratch/calls" || fail "a current Copilot CLI was downloaded again"
+assert_contains "$scratch/calls" "https://claude.ai/install.sh"
+rm -f "$scratch/calls"
+TEST_COPILOT_VERSION=1.0.100 /bin/bash "$repo/scripts/agent-cli.sh" update >"$scratch/out"
+assert_contains "$scratch/calls" "https://gh.io/copilot-install"
+rm -f "$scratch/calls"
+TEST_COPILOT_REDIRECT='' TEST_COPILOT_VERSION=1.0.122 /bin/bash "$repo/scripts/agent-cli.sh" update >"$scratch/out"
+assert_contains "$scratch/calls" "https://gh.io/copilot-install"
+unset TEST_COPILOT_REDIRECT
 
 if TEST_FAIL_URL="gh.io/copilot-install" /bin/bash "$repo/scripts/agent-cli.sh" install >"$scratch/out" 2>&1; then
   fail "installer failure was ignored"

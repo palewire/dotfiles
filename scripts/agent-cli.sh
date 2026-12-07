@@ -42,4 +42,21 @@ install_cli "Claude Code" "https://claude.ai/install.sh" bash
 #   and "Uninstall the existing Codex?", so an update never stops to ask.
 install_cli "OpenAI Codex CLI" "https://chatgpt.com/codex/install.sh" sh \
   SHELL=/bin/sh CODEX_NON_INTERACTIVE=1
-install_cli "GitHub Copilot CLI" "https://gh.io/copilot-install" bash
+# The Copilot CLI installer downloads about 175 MB every time it runs. Its
+# "latest" link redirects to an address that contains the version, so read that
+# first (nothing is downloaded) and skip the install when it matches. If either
+# version cannot be read, install as before.
+copilot_cli_is_current() {
+  local location latest installed
+  location="$(curl -sI --proto '=https' -o /dev/null -w '%{redirect_url}' \
+    https://github.com/github/copilot-cli/releases/latest/download/copilot-linux-x64.tar.gz 2>/dev/null)" || return 1
+  latest="$(sed -nE 's#.*/releases/download/v?([^/]+)/.*#\1#p' <<<"$location")"
+  [[ -n $latest ]] || return 1
+  installed="$(copilot --version 2>/dev/null | grep -oE '[0-9]+(\.[0-9]+)+' | head -n 1)" || return 1
+  [[ $installed == "$latest" ]]
+}
+if ! $dry_run && copilot_cli_is_current; then
+  echo "==> GitHub Copilot CLI is already up to date."
+else
+  install_cli "GitHub Copilot CLI" "https://gh.io/copilot-install" bash
+fi
