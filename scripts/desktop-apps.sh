@@ -56,6 +56,19 @@ fail_app() {
 manual_app() {
   printf 'MANUAL: %s: %s\n' "$1" "$2"
 }
+# Refresh one Snap. snap cannot replace an app that is running (Firefox is
+# usually open), and snapd retries on its own, so say so instead of failing.
+snap_refresh_app() {
+  local app=$1 status log="$work/snap-refresh.log"
+  if $dry_run; then run sudo snap refresh "$app"; return 0; fi
+  run sudo snap refresh "$app" 2>&1 | tee "$log"
+  status=${PIPESTATUS[0]}
+  if ((status != 0)) && grep -qF 'has running apps' "$log"; then
+    manual_app "$app" "it is running, so Snap could not refresh it now; snapd tries again by itself, or close it and run make desktop-apps"
+    return 0
+  fi
+  return "$status"
+}
 is_installed() {
   dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q '^install ok installed$'
 }
@@ -88,6 +101,10 @@ if ! $desktop_available; then
 fi
 
 apt_ready=()
+# Ubuntu's background updater holds the package lock for minutes at a time.
+# Make apt wait for it (up to ten minutes) instead of giving up at once.
+apt_lock_wait=(-o DPkg::Lock::Timeout=600)
+
 
 chrome_sources_safe() {
   local source_dir legacy legacy_key file
@@ -344,7 +361,7 @@ else
         fi
         if snap list "$snap_app" >/dev/null 2>&1; then
           if [[ $mode == update ]]; then
-            run sudo snap refresh "$snap_app" || fail_app "$snap_app" "Snap refresh failed"
+            snap_refresh_app "$snap_app" || fail_app "$snap_app" "Snap refresh failed"
           else
             echo "$snap_app is already installed."
           fi
@@ -434,7 +451,7 @@ else
         for apt_app in "${apt_ready[@]}"; do
           apt_options=(-y --no-install-recommends)
           [[ $apt_app != rpi-imager ]] || apt_options=(-y)
-          if ! run sudo apt-get install "${apt_options[@]}" "$apt_app"; then
+          if ! run sudo apt-get "${apt_lock_wait[@]}" install "${apt_options[@]}" "$apt_app"; then
             if [[ $apt_app == qgis ]]; then
               fail_app "QGIS" "apt installation or update failed; check that Ubuntu Universe is enabled and QGIS is available for this release"
             else
@@ -458,7 +475,7 @@ else
         # Discord installed as a Snap stays a Snap; a second copy from the .deb would clash.
         if [[ $vendor_app == discord ]] && command -v snap >/dev/null 2>&1 && snap list discord >/dev/null 2>&1; then
           if [[ $mode == update ]]; then
-            run sudo snap refresh discord || fail_app "discord" "Snap refresh failed"
+            snap_refresh_app discord || fail_app "discord" "Snap refresh failed"
           else
             echo "discord is already installed as a Snap."
           fi
@@ -474,14 +491,14 @@ else
         elif $dry_run; then
           run curl --proto '=https' --proto-redir '=https' -fL "$vendor_url" -o "$vendor_deb"
           echo "  would verify the package name and architecture before installing"
-          run sudo apt-get install -y --no-install-recommends "$vendor_deb"
+          run sudo apt-get "${apt_lock_wait[@]}" install -y --no-install-recommends "$vendor_deb"
         elif ! curl --proto '=https' --proto-redir '=https' -fL "$vendor_url" -o "$vendor_deb"; then
           fail_app "$vendor_app" "could not download the official package"
         elif [[ "$(dpkg-deb -f "$vendor_deb" Package 2>/dev/null)" != "$vendor_app" ||
                 "$(dpkg-deb -f "$vendor_deb" Architecture 2>/dev/null)" != amd64 ]]; then
           fail_app "$vendor_app" "the downloaded package name or architecture did not match"
         else
-          run sudo apt-get install -y --no-install-recommends "$vendor_deb" ||
+          run sudo apt-get "${apt_lock_wait[@]}" install -y --no-install-recommends "$vendor_deb" ||
             fail_app "$vendor_app" "official package installation or update failed"
         fi
       done
@@ -503,9 +520,9 @@ else
       fail_app "GitHub Copilot app" "installation was skipped because apt-get update failed"
     elif $dry_run; then
       run curl -fL "$copilot_asset" -o "$copilot_deb"
-      run sudo apt-get install -y --no-install-recommends "$copilot_deb"
+      run sudo apt-get "${apt_lock_wait[@]}" install -y --no-install-recommends "$copilot_deb"
     elif curl -fL "$copilot_asset" -o "$copilot_deb"; then
-      run sudo apt-get install -y --no-install-recommends "$copilot_deb" ||
+      run sudo apt-get "${apt_lock_wait[@]}" install -y --no-install-recommends "$copilot_deb" ||
         fail_app "GitHub Copilot app" "official release package installation or update failed"
     else
       fail_app "GitHub Copilot app" "could not download the official $arch release package"

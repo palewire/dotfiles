@@ -101,10 +101,16 @@ printf 'sudo %s\n' "$*" >> "$TEST_CALLS"
 case "$*" in
   *"${TEST_FAIL_COMMAND:-__no_failure__}"*) exit 88 ;;
 esac
+case "$*" in
+  "snap refresh ${TEST_SNAP_RUNNING:-__none__}")
+    printf 'error: cannot refresh "%s": snap "%s" has running apps (%s), pids: 1\n' \
+      "$TEST_SNAP_RUNNING" "$TEST_SNAP_RUNNING" "$TEST_SNAP_RUNNING"
+    exit 1 ;;
+esac
 if [ "${TEST_SIMULATE_CHROME:-0}" = 1 ]; then
   if [ "$1" = install ]; then
     "$@"
-  elif [ "$*" = "apt-get install -y --no-install-recommends google-chrome-stable" ]; then
+  elif [ "$*" = "apt-get -o DPkg::Lock::Timeout=600 install -y --no-install-recommends google-chrome-stable" ]; then
     source="$TEST_SYSTEM_ROOT/etc/apt/sources.list.d/google-chrome.sources"
     key="$TEST_SYSTEM_ROOT/usr/share/keyrings/google-chrome.gpg"
     cat > "$source" <<CHROME_SOURCE
@@ -252,8 +258,8 @@ assert_contains "$scratch/out" "snap install slack"
 assert_contains "$scratch/out" "zoom_amd64.deb"
 assert_contains "$scratch/out" "discord.com/api/download"
 assert_contains "$scratch/out" "google-chrome-stable"
-assert_contains "$scratch/out" "apt-get install -y rpi-imager"
-assert_contains "$scratch/out" "apt-get install -y --no-install-recommends qgis"
+assert_contains "$scratch/out" "apt-get -o DPkg::Lock::Timeout=600 install -y rpi-imager"
+assert_contains "$scratch/out" "apt-get -o DPkg::Lock::Timeout=600 install -y --no-install-recommends qgis"
 [[ ! -s "$TEST_GUARD_CALLS" ]] || fail "dry run called the worktree guard"
 [[ ! -s "$TEST_CALLS" ]] || fail "dry run called package or network tools"
 
@@ -269,8 +275,8 @@ assert_absent "$scratch/out" "snap install slack"
 assert_absent "$scratch/out" "snap install telegram-desktop"
 assert_contains "$scratch/out" "Zoom and Discord"
 assert_contains "$scratch/out" "google-chrome-stable"
-assert_contains "$scratch/out" "apt-get install -y rpi-imager"
-assert_contains "$scratch/out" "apt-get install -y --no-install-recommends qgis"
+assert_contains "$scratch/out" "apt-get -o DPkg::Lock::Timeout=600 install -y rpi-imager"
+assert_contains "$scratch/out" "apt-get -o DPkg::Lock::Timeout=600 install -y --no-install-recommends qgis"
 assert_absent "$scratch/out" "zoom_amd64.deb"
 assert_absent "$scratch/out" "discord.com/api/download"
 
@@ -280,7 +286,7 @@ TEST_ARCH=riscv64 "$scratch/fixture/scripts/desktop-apps.sh" update --dry-run > 
 assert_contains "$scratch/out" "Zoom, Discord, Google Chrome, Raspberry Pi Imager and QGIS"
 assert_absent "$scratch/out" "google-chrome-stable"
 assert_absent "$scratch/out" "rpi-imager"
-assert_absent "$scratch/out" "apt-get install -y --no-install-recommends qgis"
+assert_absent "$scratch/out" "apt-get -o DPkg::Lock::Timeout=600 install -y --no-install-recommends qgis"
 assert_absent "$scratch/out" "zoom_amd64.deb"
 assert_absent "$scratch/out" "discord.com/api/download"
 
@@ -306,10 +312,10 @@ export HOME="$arm_home" TEST_ARCH=arm64 TEST_SNAP_INSTALLED=
 assert_contains "$TEST_CALLS" "sudo snap install firefox"
 assert_absent "$TEST_CALLS" "sudo snap install slack"
 assert_absent "$TEST_CALLS" "sudo snap install telegram-desktop"
-assert_absent "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends signal-desktop"
-assert_contains "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends google-chrome-stable"
-assert_contains "$TEST_CALLS" "sudo apt-get install -y rpi-imager"
-assert_contains "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends qgis"
+assert_absent "$TEST_CALLS" "sudo apt-get -o DPkg::Lock::Timeout=600 install -y --no-install-recommends signal-desktop"
+assert_contains "$TEST_CALLS" "sudo apt-get -o DPkg::Lock::Timeout=600 install -y --no-install-recommends google-chrome-stable"
+assert_contains "$TEST_CALLS" "sudo apt-get -o DPkg::Lock::Timeout=600 install -y rpi-imager"
+assert_contains "$TEST_CALLS" "sudo apt-get -o DPkg::Lock::Timeout=600 install -y --no-install-recommends qgis"
 assert_absent "$TEST_CALLS" "zoom_amd64.deb"
 assert_absent "$TEST_CALLS" "discord.com/api/download"
 
@@ -323,12 +329,12 @@ for expected in \
   "sudo snap install slack" \
   "sudo snap install telegram-desktop" \
   "sudo snap install firefox" \
-  "sudo apt-get install -y --no-install-recommends claude-desktop" \
-  "sudo apt-get install -y --no-install-recommends signal-desktop" \
-  "sudo apt-get install -y --no-install-recommends tailscale" \
-  "sudo apt-get install -y --no-install-recommends google-chrome-stable" \
-  "sudo apt-get install -y rpi-imager" \
-  "sudo apt-get install -y --no-install-recommends qgis" \
+  "sudo apt-get -o DPkg::Lock::Timeout=600 install -y --no-install-recommends claude-desktop" \
+  "sudo apt-get -o DPkg::Lock::Timeout=600 install -y --no-install-recommends signal-desktop" \
+  "sudo apt-get -o DPkg::Lock::Timeout=600 install -y --no-install-recommends tailscale" \
+  "sudo apt-get -o DPkg::Lock::Timeout=600 install -y --no-install-recommends google-chrome-stable" \
+  "sudo apt-get -o DPkg::Lock::Timeout=600 install -y rpi-imager" \
+  "sudo apt-get -o DPkg::Lock::Timeout=600 install -y --no-install-recommends qgis" \
   "https://zoom.us/client/latest/zoom_amd64.deb" \
   "https://discord.com/api/download?platform=linux&format=deb" \
   "GitHub-Copilot-linux-x64.deb" \
@@ -353,9 +359,9 @@ export TEST_OBSIDIAN_VERSION=2.0.0
   fail "managed Obsidian update failed"
 assert_contains "$TEST_CALLS" "zoom_amd64.deb"
 assert_contains "$TEST_CALLS" "discord.com/api/download"
-assert_contains "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends google-chrome-stable"
-assert_contains "$TEST_CALLS" "sudo apt-get install -y rpi-imager"
-assert_contains "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends qgis"
+assert_contains "$TEST_CALLS" "sudo apt-get -o DPkg::Lock::Timeout=600 install -y --no-install-recommends google-chrome-stable"
+assert_contains "$TEST_CALLS" "sudo apt-get -o DPkg::Lock::Timeout=600 install -y rpi-imager"
+assert_contains "$TEST_CALLS" "sudo apt-get -o DPkg::Lock::Timeout=600 install -y --no-install-recommends qgis"
 assert_contains "$TEST_CALLS" "https://github.com/obsidianmd/obsidian-releases/releases/download/v2.0.0/Obsidian-2.0.0.AppImage"
 assert_contains "$HOME/.local/share/dotfiles-desktop-apps/obsidian/Obsidian.AppImage" \
   "synthetic Obsidian 2.0.0 AppImage"
@@ -405,24 +411,24 @@ if TEST_FAIL_COMMAND='apt-get update' "$scratch/fixture/scripts/desktop-apps.sh"
 fi
 assert_contains "$scratch/out" "apt-get update failed; package installs were skipped"
 for package in claude-desktop signal-desktop tailscale google-chrome-stable qgis; do
-  assert_absent "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends $package"
+  assert_absent "$TEST_CALLS" "sudo apt-get -o DPkg::Lock::Timeout=600 install -y --no-install-recommends $package"
 done
 assert_absent "$TEST_CALLS" "GitHub-Copilot-linux-x64.deb"
 assert_absent "$TEST_CALLS" "zoom_amd64.deb"
 assert_absent "$TEST_CALLS" "discord.com/api/download"
-assert_absent "$TEST_CALLS" "sudo apt-get install -y rpi-imager"
+assert_absent "$TEST_CALLS" "sudo apt-get -o DPkg::Lock::Timeout=600 install -y rpi-imager"
 assert_contains "$TEST_CALLS" "Obsidian-1.0.0.AppImage"
 
 # QGIS install and update failures are reported without stopping other apps.
 for mode in install update; do
   : > "$TEST_CALLS"
-  if TEST_FAIL_COMMAND='apt-get install -y --no-install-recommends qgis' \
+  if TEST_FAIL_COMMAND='apt-get -o DPkg::Lock::Timeout=600 install -y --no-install-recommends qgis' \
     "$scratch/fixture/scripts/desktop-apps.sh" "$mode" > "$scratch/out" 2>&1; then
     fail "QGIS $mode failure was reported as success"
   fi
   assert_contains "$scratch/out" "FAILED: QGIS: apt installation or update failed"
   assert_contains "$scratch/out" "Ubuntu Universe"
-  assert_contains "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends claude-desktop"
+  assert_contains "$TEST_CALLS" "sudo apt-get -o DPkg::Lock::Timeout=600 install -y --no-install-recommends claude-desktop"
   assert_contains "$TEST_CALLS" "Obsidian-1.0.0.AppImage"
 done
 
@@ -437,7 +443,7 @@ assert_contains "$scratch/out" "FAILED: discord: the downloaded package name or 
 assert_contains "$scratch/out" "FAILED: rpi-imager"
 assert_absent "$TEST_CALLS" "/zoom.deb"
 assert_absent "$TEST_CALLS" "/discord.deb"
-assert_contains "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends google-chrome-stable"
+assert_contains "$TEST_CALLS" "sudo apt-get -o DPkg::Lock::Timeout=600 install -y --no-install-recommends google-chrome-stable"
 
 # An unexpected existing apt source is preserved, and other apps continue.
 claude_source="$TEST_SYSTEM_ROOT/etc/apt/sources.list.d/claude-desktop.sources"
@@ -448,7 +454,7 @@ if "$scratch/fixture/scripts/desktop-apps.sh" install > "$scratch/out" 2>&1; the
   fail "a conflicting apt source was treated as safe"
 fi
 assert_contains "$scratch/out" "existing apt source differs"
-assert_contains "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends signal-desktop"
+assert_contains "$TEST_CALLS" "sudo apt-get -o DPkg::Lock::Timeout=600 install -y --no-install-recommends signal-desktop"
 assert_absent "$TEST_CALLS" "claude-desktop-archive-keyring"
 [[ "$(cat "$claude_source")" == "user-managed repository" ]] ||
   fail "the conflicting apt source was changed"
@@ -464,9 +470,9 @@ fi
 assert_contains "$scratch/out" "FAILED: Google Chrome: the downloaded signing key"
 assert_contains "$scratch/out" "FAILED: zoom: the downloaded package name or architecture"
 assert_contains "$scratch/out" "FAILED: discord: could not download"
-assert_absent "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends google-chrome-stable"
+assert_absent "$TEST_CALLS" "sudo apt-get -o DPkg::Lock::Timeout=600 install -y --no-install-recommends google-chrome-stable"
 assert_absent "$TEST_CALLS" "/zoom.deb"
-assert_contains "$TEST_CALLS" "sudo apt-get install -y rpi-imager"
+assert_contains "$TEST_CALLS" "sudo apt-get -o DPkg::Lock::Timeout=600 install -y rpi-imager"
 assert_contains "$TEST_CALLS" "Obsidian-1.0.0.AppImage"
 
 # One app failure must not stop other installs; retrying the same command can
@@ -491,7 +497,7 @@ if "$scratch/fixture/scripts/desktop-apps.sh" update > "$scratch/out" 2>&1; then
   fail "missing snapd was reported as success"
 fi
 assert_contains "$scratch/out" "snapd is unavailable"
-assert_contains "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends claude-desktop"
+assert_contains "$TEST_CALLS" "sudo apt-get -o DPkg::Lock::Timeout=600 install -y --no-install-recommends claude-desktop"
 export TEST_SNAPD_AVAILABLE=1 TEST_SNAP_INSTALLED=slack,telegram-desktop,firefox
 : > "$TEST_CALLS"
 "$scratch/fixture/scripts/desktop-apps.sh" update > "$scratch/out" 2>&1 ||
@@ -500,7 +506,7 @@ for app in slack telegram-desktop firefox; do
   assert_contains "$TEST_CALLS" "sudo snap refresh $app"
 done
 assert_contains "$TEST_CALLS" "sudo apt-get update"
-assert_contains "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends $scratch/fixture/.desktop-apps-work"
+assert_contains "$TEST_CALLS" "sudo apt-get -o DPkg::Lock::Timeout=600 install -y --no-install-recommends $scratch/fixture/.desktop-apps-work"
 
 # Mimic Google's post-install script: it replaces its deb822 source and key,
 # and removes the old list it recognizes. Repeated updates must accept its key.
@@ -527,8 +533,8 @@ export TEST_INSTALLED=google-chrome-stable,zoom,discord,qgis
   fail "repeat install with installed Chrome, Zoom and Discord failed"
 assert_absent "$TEST_CALLS" "zoom_amd64.deb"
 assert_absent "$TEST_CALLS" "discord.com/api/download"
-assert_absent "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends google-chrome-stable"
-assert_absent "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends qgis"
+assert_absent "$TEST_CALLS" "sudo apt-get -o DPkg::Lock::Timeout=600 install -y --no-install-recommends google-chrome-stable"
+assert_absent "$TEST_CALLS" "sudo apt-get -o DPkg::Lock::Timeout=600 install -y --no-install-recommends qgis"
 assert_contains "$scratch/out" "QGIS is already installed."
 assert_contains "$scratch/out" "zoom is already installed"
 assert_contains "$scratch/out" "discord is already installed"
@@ -543,8 +549,8 @@ for iteration in 1 2; do
   : > "$TEST_CALLS"
   "$scratch/fixture/scripts/desktop-apps.sh" update > "$scratch/out" 2>&1 ||
     { cat "$scratch/out" >&2; fail "Chrome repeat update $iteration failed"; }
-  assert_contains "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends google-chrome-stable"
-  assert_contains "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends qgis"
+  assert_contains "$TEST_CALLS" "sudo apt-get -o DPkg::Lock::Timeout=600 install -y --no-install-recommends google-chrome-stable"
+  assert_contains "$TEST_CALLS" "sudo apt-get -o DPkg::Lock::Timeout=600 install -y --no-install-recommends qgis"
   assert_contains "$TEST_CALLS" "zoom_amd64.deb"
   assert_contains "$TEST_CALLS" "discord.com/api/download"
   assert_contains "$chrome_key" "updated subkeys"
@@ -559,7 +565,7 @@ if "$scratch/fixture/scripts/desktop-apps.sh" update > "$scratch/out" 2>&1; then
 fi
 assert_contains "$scratch/out" "existing google-chrome.list needs manual review"
 assert_contains "$legacy" "unrelated.invalid"
-assert_absent "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends google-chrome-stable"
+assert_absent "$TEST_CALLS" "sudo apt-get -o DPkg::Lock::Timeout=600 install -y --no-install-recommends google-chrome-stable"
 rm "$legacy"
 printf 'user-managed source\n' > "$chrome_source"
 : > "$TEST_CALLS"
@@ -568,7 +574,7 @@ if "$scratch/fixture/scripts/desktop-apps.sh" update > "$scratch/out" 2>&1; then
 fi
 assert_contains "$scratch/out" "existing apt source differs"
 assert_contains "$chrome_source" "user-managed source"
-assert_absent "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends google-chrome-stable"
+assert_absent "$TEST_CALLS" "sudo apt-get -o DPkg::Lock::Timeout=600 install -y --no-install-recommends google-chrome-stable"
 rm "$chrome_source"
 printf 'deb [signed-by=/different.gpg] https://dl.google.com/linux/chrome-stable/deb/ stable main\n' \
   > "$chrome_system/etc/apt/sources.list.d/other.list"
@@ -578,7 +584,7 @@ if "$scratch/fixture/scripts/desktop-apps.sh" update > "$scratch/out" 2>&1; then
 fi
 assert_contains "$scratch/out" "another apt source references Chrome"
 [[ ! -e $chrome_source ]] || fail "a conflicting Chrome source was added"
-assert_absent "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends google-chrome-stable"
+assert_absent "$TEST_CALLS" "sudo apt-get -o DPkg::Lock::Timeout=600 install -y --no-install-recommends google-chrome-stable"
 rm "$chrome_system/etc/apt/sources.list.d/other.list"
 mkdir -p "$chrome_system/etc/apt/trusted.gpg.d"
 legacy_key="$chrome_system/etc/apt/trusted.gpg.d/google-chrome.gpg"
@@ -589,7 +595,7 @@ if "$scratch/fixture/scripts/desktop-apps.sh" update > "$scratch/out" 2>&1; then
 fi
 assert_contains "$scratch/out" "existing legacy trusted key needs manual review"
 assert_contains "$legacy_key" "user-managed trusted key"
-assert_absent "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends google-chrome-stable"
+assert_absent "$TEST_CALLS" "sudo apt-get -o DPkg::Lock::Timeout=600 install -y --no-install-recommends google-chrome-stable"
 rm "$legacy_key"
 if TEST_EXISTING_GOOGLE_FINGERPRINT=BAD \
   "$scratch/fixture/scripts/desktop-apps.sh" update > "$scratch/out" 2>&1; then
@@ -606,6 +612,22 @@ assert_contains "$chrome_source" "Architectures: arm64"
 export TEST_INSTALLED=google-chrome-stable
 "$scratch/fixture/scripts/desktop-apps.sh" update > "$scratch/out" 2>&1 ||
   { cat "$scratch/out" >&2; fail "arm64 Chrome repeat update failed"; }
+# A Snap app that is running (Firefox usually is) cannot be refreshed now. That
+# is a note, not a failure; any other refresh error still fails.
+export TEST_SNAP_INSTALLED=firefox TEST_SNAP_RUNNING=firefox
+: > "$TEST_CALLS"
+"$scratch/fixture/scripts/desktop-apps.sh" update > "$scratch/out" 2>&1 ||
+  { cat "$scratch/out" >&2; fail "a running Snap app was treated as a failure"; }
+assert_contains "$scratch/out" "has running apps"
+assert_contains "$scratch/out" "MANUAL: firefox: it is running"
+assert_absent "$scratch/out" "FAILED: firefox"
+unset TEST_SNAP_RUNNING
+if TEST_FAIL_COMMAND='snap refresh firefox' "$scratch/fixture/scripts/desktop-apps.sh" update > "$scratch/out" 2>&1; then
+  fail "a real Snap refresh error was ignored"
+fi
+assert_contains "$scratch/out" "FAILED: firefox: Snap refresh failed"
+export TEST_SNAP_INSTALLED=''
+
 # An Ubuntu release upgrade switches third-party apt sources off. A switched-off
 # source for the vendor's own address is saved and refreshed; a file the user
 # wrote, or one that is still switched on, is never replaced. (The sudo stand-in
@@ -644,8 +666,8 @@ assert_contains "$sources_dir/tailscale.sources" "Suites: noble"
 saved_copies=("$sources_dir"/*.save)
 [[ ${#saved_copies[@]} -eq 2 ]] || fail "expected two saved copies, found ${#saved_copies[@]}"
 grep -qF "Enabled: no" "$sources_dir"/tailscale.sources.*.save || fail "saved copy lost the old contents"
-assert_contains "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends signal-desktop"
-assert_contains "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends tailscale"
+assert_contains "$TEST_CALLS" "sudo apt-get -o DPkg::Lock::Timeout=600 install -y --no-install-recommends signal-desktop"
+assert_contains "$TEST_CALLS" "sudo apt-get -o DPkg::Lock::Timeout=600 install -y --no-install-recommends tailscale"
 
 # A second run has nothing left to refresh and saves nothing more.
 : > "$TEST_CALLS"
