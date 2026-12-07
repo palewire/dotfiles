@@ -19,9 +19,14 @@ case "$(uname -s)" in
 esac
 
 install_cli() {
-  local name=$1 url=$2 interpreter=$3
+  local name=$1 url=$2 interpreter=$3 profile_shell=${4:-}
   if $dry_run; then
     echo "  would $mode $name from $url"
+  elif [[ -n $profile_shell ]]; then
+    echo "==> $mode $name"
+    # SHELL decides which startup file the installer may edit. A plain shell
+    # sends any edit to ~/.profile, never to the tracked ~/.zshrc.
+    curl -fsSL "$url" | env SHELL="$profile_shell" "$interpreter"
   else
     echo "==> $mode $name"
     curl -fsSL "$url" | "$interpreter"
@@ -29,5 +34,7 @@ install_cli() {
 }
 
 install_cli "Claude Code" "https://claude.ai/install.sh" bash
-install_cli "OpenAI Codex CLI" "https://chatgpt.com/codex/install.sh" sh
+# The Codex installer adds a PATH block to a startup file when it finds an older
+# npm-installed Codex, even if the folder is already on PATH.
+install_cli "OpenAI Codex CLI" "https://chatgpt.com/codex/install.sh" sh /bin/sh
 install_cli "GitHub Copilot CLI" "https://gh.io/copilot-install" bash

@@ -7,7 +7,7 @@ scratch="$repo/tests/.agent-cli-test-$$"
 trap 'rm -rf "$scratch"' EXIT
 mkdir -p "$scratch/bin" "$scratch/home"
 export HOME="$scratch/home" TEST_CALLS="$scratch/calls"
-export PATH="$scratch/bin:/usr/bin:/bin"
+export PATH="$scratch/bin:/usr/bin:/bin" SHELL=/usr/bin/zsh
 
 cat > "$scratch/bin/curl" <<'EOF'
 #!/bin/sh
@@ -21,6 +21,7 @@ for interpreter in bash sh; do
   cat > "$scratch/bin/$interpreter" <<'EOF'
 #!/bin/sh
 printf '%s\n' "$0" >> "$TEST_CALLS"
+printf 'shell=%s\n' "${SHELL:-}" >> "$TEST_CALLS"
 cat >/dev/null
 [ -z "${TEST_FAIL_INSTALLER:-}" ] || exit 24
 EOF
@@ -41,7 +42,10 @@ assert_contains "$scratch/calls" "https://chatgpt.com/codex/install.sh"
 assert_contains "$scratch/calls" "https://gh.io/copilot-install"
 assert_count "$scratch/calls" '^curl ' 3
 assert_count "$scratch/calls" '/bash$' 2
-assert_count "$scratch/calls" '/sh$' 1
+assert_count "$scratch/calls" '^/.*/sh$' 1
+# Only the Codex installer is run with a plain shell, so it cannot edit ~/.zshrc.
+assert_count "$scratch/calls" '^shell=/bin/sh$' 1
+assert_count "$scratch/calls" '^shell=/usr/bin/zsh$' 2
 [[ ! -e "$HOME/.claude" && ! -e "$HOME/.config" ]] || fail "installer test created sign-in data"
 
 rm "$scratch/calls"
