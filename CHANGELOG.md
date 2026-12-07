@@ -6,27 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-07
+
 ### Added
 
 - The Ubuntu desktop keys are now saved in the repo: the GNOME shortcuts and Compose key in `linux/gnome-keys.dconf` and the `keyd` remap in `linux/keyd.conf`. `make keys` applies them (it runs in `make update` and `make bootstrap` too), and `make capture-keys` saves changes back. GNOME settings are saved before they are replaced ([#75]).
-
-### Removed
-
-- `.xbindkeysrc` and the `xbindkeys` package from the Ubuntu setup. It could not catch global keys on Wayland and clashed with the GNOME shortcuts ([#75]). If you still have a `~/.xbindkeysrc` link, delete it.
-
-### Fixed
-
-- `make update` no longer downloads the 175 MB GitHub Copilot CLI again when the latest version is already installed. The version is read from the download link, and if it cannot be read the installer runs as before ([#81]).
-- `make update` no longer stops at pnpm's build approval prompt for Cloudflare's `workerd`. Setup now approves that one package at install time with `--allow-build=workerd`; no other build script is approved ([#79]).
-- `make update` no longer stops on the Codex installer's questions ("Start Codex now?" and whether to remove an older Codex) when run in a real terminal. The installer now runs in its non-interactive mode and answers no to both ([#77]).
-- `make update` and `make desktop-apps` no longer download Zoom, the GitHub Copilot app and Obsidian again when the latest version is already installed, which was about 850 MB each time. The version is read from the vendor's download link (Zoom, Copilot) or the latest release (Obsidian). If it cannot be read, the download still happens ([#73]).
-- The Ubuntu desktop apps step waits up to ten minutes for the package lock when Ubuntu's background updater is running, instead of failing every apt install at once. A Snap app that is open (Firefox, usually) is now a note, not a failure ([#71]).
-- `make update` no longer lets the Codex installer add a block to the tracked `~/.zshrc`. The installer does this when an older npm-installed Codex exists; it now runs with a plain shell, so any edit goes to `~/.profile` ([#69]).
-- Ubuntu setup now puts vendor apt sources (Signal, Tailscale, Claude Desktop) back in order after a release upgrade switches them off: it saves a copy of the old file and writes the current one, in the `.sources` format. A source that is still switched on but different is still never replaced. Tailscale and Claude Desktop move from `.list` to `.sources` files; an older active `.list` file is left alone ([#67]).
-- On Ubuntu, a Discord Snap is no longer installed a second time from the `.deb`, and Homebrew's Syncthing is skipped when Ubuntu's own package is installed ([#65]).
-
-### Added
-
 - The shared Byobu config now carries the mouse, history, extended-key, focus and clipboard settings from the Ubuntu desktop, and loads an optional untracked `~/.byobu/local.tmux` last ([#65]).
 - The shared Ghostty config now uses the Ubuntu desktop's settings on every machine: 14 point font, no vertical padding with balanced padding, 90% opacity, no cursor blink, double mouse scroll speed, a 100,000,000-byte scrollback and no confirm-on-close. It also adds Shift+Enter for new lines in Claude Code, and loads an optional untracked `~/.config/ghostty/local` last for settings that belong to one machine ([#65]).
 - Check a subset of real setup downloads and installs weekly on disposable macOS and Ubuntu runners.
@@ -42,6 +26,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Keep Ghostty's terminal and window dark regardless of the system appearance.
 - Proactively suggest fixes to problems with the repository's setup for agents, worktrees, or GitHub through patches and pull requests in other sessions.
 - Clarify when repository setup should use a safe dry run in a worktree and how Byobu starts in local Ghostty sessions.
+
+### Removed
+
+- `.xbindkeysrc` and the `xbindkeys` package from the Ubuntu setup. It could not catch global keys on Wayland and clashed with the GNOME shortcuts ([#75]). If you still have a `~/.xbindkeysrc` link, delete it.
+
+### Fixed
+
+- `make update` no longer downloads the 175 MB GitHub Copilot CLI again when the latest version is already installed. The version is read from the download link, and if it cannot be read the installer runs as before ([#81]).
+- `make update` no longer stops at pnpm's build approval prompt for Cloudflare's `workerd`. Setup now approves that one package at install time with `--allow-build=workerd`; no other build script is approved ([#79]).
+- `make update` no longer stops on the Codex installer's questions ("Start Codex now?" and whether to remove an older Codex) when run in a real terminal. The installer now runs in its non-interactive mode and answers no to both ([#77]).
+- `make update` and `make desktop-apps` no longer download Zoom, the GitHub Copilot app and Obsidian again when the latest version is already installed, which was about 850 MB each time. The version is read from the vendor's download link (Zoom, Copilot) or the latest release (Obsidian). If it cannot be read, the download still happens ([#73]).
+- The Ubuntu desktop apps step waits up to ten minutes for the package lock when Ubuntu's background updater is running, instead of failing every apt install at once. A Snap app that is open (Firefox, usually) is now a note, not a failure ([#71]).
+- `make update` no longer lets the Codex installer add a block to the tracked `~/.zshrc`. The installer does this when an older npm-installed Codex exists; it now runs with a plain shell, so any edit goes to `~/.profile` ([#69]).
+- Ubuntu setup now puts vendor apt sources (Signal, Tailscale, Claude Desktop) back in order after a release upgrade switches them off: it saves a copy of the old file and writes the current one, in the `.sources` format. A source that is still switched on but different is still never replaced. Tailscale and Claude Desktop move from `.list` to `.sources` files; an older active `.list` file is left alone ([#67]).
+- On Ubuntu, a Discord Snap is no longer installed a second time from the `.deb`, and Homebrew's Syncthing is skipped when Ubuntu's own package is installed ([#65]).
 
 ## [3.0.0] - 2026-12-05
 
@@ -149,7 +148,8 @@ First numbered release.
 - Keep all private values in one untracked file, `~/.zshrc.local`, and manage
   them with `secrets.sh` ([#6]).
 
-[Unreleased]: https://github.com/palewire/dotfiles/compare/3.0.0...HEAD
+[Unreleased]: https://github.com/palewire/dotfiles/compare/3.1.0...HEAD
+[3.1.0]: https://github.com/palewire/dotfiles/compare/3.0.0...3.1.0
 [3.0.0]: https://github.com/palewire/dotfiles/compare/2.0.0...3.0.0
 [2.0.0]: https://github.com/palewire/dotfiles/compare/1.3.0...2.0.0
 [1.3.0]: https://github.com/palewire/dotfiles/compare/1.2.0...1.3.0
