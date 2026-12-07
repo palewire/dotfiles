@@ -30,6 +30,14 @@ EOF
 cat > "$scratch/bin/dpkg-query" <<'EOF'
 #!/bin/sh
 for arg in "$@"; do package=$arg; done
+case "$*" in
+  *'${Version}'*)
+    case "$package" in
+      zoom) [ -n "${TEST_ZOOM_VERSION:-}" ] && printf '%s' "$TEST_ZOOM_VERSION" && exit 0 ;;
+      github) [ -n "${TEST_GITHUB_VERSION:-}" ] && printf '%s' "$TEST_GITHUB_VERSION" && exit 0 ;;
+    esac
+    exit 1 ;;
+esac
 case ",${TEST_INSTALLED:-}," in
   *,"$package",*) printf 'install ok installed\n' ;;
   *) exit 1 ;;
@@ -135,13 +143,24 @@ cat > "$scratch/bin/curl" <<'EOF'
 #!/bin/sh
 url=""
 output=""
+head_only=0
 while [ "$#" -gt 0 ]; do
   case "$1" in
     -o) output=$2; shift 2 ;;
+    -sI) head_only=1; shift ;;
     http*) url=$1; shift ;;
     *) shift ;;
   esac
 done
+# A header-only request (used to read the latest version) downloads nothing.
+if [ "$head_only" = 1 ]; then
+  printf 'curl-head %s\n' "$url" >> "$TEST_CALLS"
+  case "$url" in
+    *zoom.us/client/latest*) printf '%s' "${TEST_ZOOM_REDIRECT:-}" ;;
+    *github/app/releases/latest*) printf '%s' "${TEST_COPILOT_REDIRECT:-}" ;;
+  esac
+  exit 0
+fi
 printf 'curl %s\n' "$url" >> "$TEST_CALLS"
 [ -n "$output" ] || exit 2
 case "$output" in "$TEST_FIXTURE_ROOT"/*) ;; *) exit 97 ;; esac
@@ -228,6 +247,11 @@ export TEST_ARCH=amd64 TEST_INSTALLED='' TEST_SNAP_INSTALLED='' TEST_SNAPD_AVAIL
 fail() { echo "FAIL: $*" >&2; exit 1; }
 assert_contains() { grep -qF "$2" "$1" || fail "expected $2"; }
 assert_absent() { ! grep -qF "$2" "$1" || fail "unexpected $2"; }
+assert_obsidian_attempted() {
+  grep -qF "Obsidian-1.0.0.AppImage" "$TEST_CALLS" ||
+    grep -qF "Obsidian is already up to date" "$scratch/out" ||
+    fail "Obsidian was not attempted"
+}
 for command in sudo apt apt-get snap brew curl gpg install dpkg dpkg-query dpkg-deb uname; do
   resolved="$(command -v "$command")"
   case "$resolved" in "$scratch/bin/"*) ;; *) fail "$command is not isolated by a test stub" ;; esac
@@ -417,7 +441,7 @@ assert_absent "$TEST_CALLS" "GitHub-Copilot-linux-x64.deb"
 assert_absent "$TEST_CALLS" "zoom_amd64.deb"
 assert_absent "$TEST_CALLS" "discord.com/api/download"
 assert_absent "$TEST_CALLS" "sudo apt-get -o DPkg::Lock::Timeout=600 install -y rpi-imager"
-assert_contains "$TEST_CALLS" "Obsidian-1.0.0.AppImage"
+assert_obsidian_attempted
 
 # QGIS install and update failures are reported without stopping other apps.
 for mode in install update; do
@@ -429,7 +453,7 @@ for mode in install update; do
   assert_contains "$scratch/out" "FAILED: QGIS: apt installation or update failed"
   assert_contains "$scratch/out" "Ubuntu Universe"
   assert_contains "$TEST_CALLS" "sudo apt-get -o DPkg::Lock::Timeout=600 install -y --no-install-recommends claude-desktop"
-  assert_contains "$TEST_CALLS" "Obsidian-1.0.0.AppImage"
+  assert_obsidian_attempted
 done
 
 # A wrong package architecture is refused and an apt package failure is reported.
@@ -473,7 +497,7 @@ assert_contains "$scratch/out" "FAILED: discord: could not download"
 assert_absent "$TEST_CALLS" "sudo apt-get -o DPkg::Lock::Timeout=600 install -y --no-install-recommends google-chrome-stable"
 assert_absent "$TEST_CALLS" "/zoom.deb"
 assert_contains "$TEST_CALLS" "sudo apt-get -o DPkg::Lock::Timeout=600 install -y rpi-imager"
-assert_contains "$TEST_CALLS" "Obsidian-1.0.0.AppImage"
+assert_obsidian_attempted
 
 # One app failure must not stop other installs; retrying the same command can
 # then finish successfully.
@@ -612,6 +636,52 @@ assert_contains "$chrome_source" "Architectures: arm64"
 export TEST_INSTALLED=google-chrome-stable
 "$scratch/fixture/scripts/desktop-apps.sh" update > "$scratch/out" 2>&1 ||
   { cat "$scratch/out" >&2; fail "arm64 Chrome repeat update failed"; }
+# Zoom, the Copilot app and Obsidian are not downloaded again when the latest
+# version is already installed. A newer version, or a version that cannot be
+# read, still downloads.
+previous_arch=$TEST_ARCH previous_installed=$TEST_INSTALLED
+previous_system=$TEST_SYSTEM_ROOT previous_obsidian=${TEST_OBSIDIAN_VERSION:-}
+fresh_system="$scratch/current-versions-system"
+mkdir -p "$fresh_system/etc/apt/sources.list.d"
+export TEST_SYSTEM_ROOT="$fresh_system" DESKTOP_APPS_SYSTEM_ROOT="$fresh_system"
+export TEST_ARCH=amd64
+export TEST_INSTALLED=zoom TEST_ZOOM_VERSION=7.2.5.6661 TEST_GITHUB_VERSION=1.6.2
+export TEST_ZOOM_REDIRECT=https://cdn.zoom.us/prod/7.2.5.6661/zoom_amd64.deb
+export TEST_COPILOT_REDIRECT=https://github.com/github/app/releases/download/v1.6.2/GitHub-Copilot-linux-x64.deb
+export TEST_OBSIDIAN_VERSION=1.0.0
+: > "$TEST_CALLS"
+"$scratch/fixture/scripts/desktop-apps.sh" update > "$scratch/out" 2>&1 ||
+  { cat "$scratch/out" >&2; fail "update with current versions failed"; }
+assert_contains "$scratch/out" "zoom is already up to date."
+assert_contains "$scratch/out" "GitHub Copilot app is already up to date."
+assert_contains "$scratch/out" "Obsidian is already up to date (1.0.0)."
+assert_absent "$TEST_CALLS" "curl https://zoom.us/client/latest/zoom_amd64.deb"
+assert_absent "$TEST_CALLS" "GitHub-Copilot-linux-x64.deb -o"
+assert_absent "$TEST_CALLS" "Obsidian-1.0.0.AppImage"
+assert_contains "$TEST_CALLS" "curl-head https://zoom.us/client/latest/zoom_amd64.deb"
+
+# A newer Zoom, a newer Copilot app and a newer Obsidian download again.
+export TEST_ZOOM_VERSION=6.0.0.1 TEST_GITHUB_VERSION=1.0.0 TEST_OBSIDIAN_VERSION=3.0.0
+: > "$TEST_CALLS"
+"$scratch/fixture/scripts/desktop-apps.sh" update > "$scratch/out" 2>&1 ||
+  { cat "$scratch/out" >&2; fail "update with newer versions failed"; }
+assert_contains "$TEST_CALLS" "curl https://zoom.us/client/latest/zoom_amd64.deb"
+assert_contains "$TEST_CALLS" "GitHub-Copilot-linux-x64.deb"
+assert_contains "$TEST_CALLS" "Obsidian-3.0.0.AppImage"
+assert_contains "$HOME/.local/share/dotfiles-desktop-apps/obsidian/.installed-version" "3.0.0"
+
+# When the version cannot be read, the download still happens.
+unset TEST_ZOOM_REDIRECT TEST_COPILOT_REDIRECT
+: > "$TEST_CALLS"
+"$scratch/fixture/scripts/desktop-apps.sh" update > "$scratch/out" 2>&1 ||
+  { cat "$scratch/out" >&2; fail "update with unreadable versions failed"; }
+assert_contains "$TEST_CALLS" "curl https://zoom.us/client/latest/zoom_amd64.deb"
+assert_contains "$TEST_CALLS" "GitHub-Copilot-linux-x64.deb"
+unset TEST_ZOOM_VERSION TEST_GITHUB_VERSION
+export TEST_ARCH=$previous_arch TEST_INSTALLED=$previous_installed TEST_OBSIDIAN_VERSION=$previous_obsidian
+export TEST_SYSTEM_ROOT="$previous_system" DESKTOP_APPS_SYSTEM_ROOT="$previous_system"
+rm -rf "$fresh_system"
+
 # A Snap app that is running (Firefox usually is) cannot be refreshed now. That
 # is a note, not a failure; any other refresh error still fails.
 export TEST_SNAP_INSTALLED=firefox TEST_SNAP_RUNNING=firefox
