@@ -21,6 +21,7 @@ done
 rm -f "$scratch/main/agent-cli.sh" "$scratch/main/deployment-tools.sh" "$scratch/main/check-worktree.sh" "$scratch/main/desktop-apps.sh"
 mkdir -p "$scratch/main/scripts"
 cp "$repo/scripts/"*.sh "$scratch/main/scripts/"
+cp -R "$repo/linux" "$scratch/main/linux"
 printf '#!/bin/sh\nexit 0\n' > "$scratch/main/scripts/new-helper.sh"
 mkdir -p "$scratch/main/.github/workflows"
 printf 'name: test\n' > "$scratch/main/.github/workflows/new-check.yml"
@@ -157,6 +158,7 @@ rm "$HOME/.byobu/.tmux.conf.bak"
 [[ -f "$HOME/.gitconfig" && ! -L "$HOME/.gitconfig" ]] || fail "private git config was not created"
 [[ ! -e "$HOME/doctor.sh" && ! -e "$HOME/scripts" && ! -L "$HOME/scripts" ]] || fail "utility scripts were linked"
 [[ ! -e "$HOME/scripts/new-helper.sh" && ! -L "$HOME/scripts/new-helper.sh" ]] || fail "new helper was linked"
+[[ ! -e "$HOME/linux" && ! -L "$HOME/linux" ]] || fail "desktop key settings were linked into the home folder"
 [[ ! -e "$HOME/.github/workflows/new-check.yml" && ! -L "$HOME/.github/workflows/new-check.yml" ]] || fail "workflow was linked"
 
 # Run the CI install step with an inherited XDG path outside its new home.

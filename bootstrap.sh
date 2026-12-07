@@ -34,7 +34,7 @@ if [[ $os == mac ]]; then
   if xcode-select -p >/dev/null 2>&1; then echo "Command line tools already installed."
   else run xcode-select --install; echo "Finish the installer window that opens, then run this script again."; $dry_run || exit 0; fi
 else
-  pkgs=(zsh git curl build-essential procps file byobu xbindkeys vim gnupg jq)
+  pkgs=(zsh git curl build-essential procps file byobu vim gnupg jq)
   missing=()
   for p in "${pkgs[@]}"; do dpkg -s "$p" >/dev/null 2>&1 || missing+=("$p"); done
   if ((${#missing[@]})); then run sudo apt-get install -y "${missing[@]}"
@@ -101,6 +101,13 @@ else
   elif ! "$repo/scripts/desktop-apps.sh" install; then
     apps_failed=true
     echo "Some Ubuntu desktop apps could not be installed. Review the messages above and rerun make desktop-apps." >&2
+  fi
+  step "Desktop keys (GNOME shortcuts and keyd)"
+  if $dry_run; then
+    "$repo/scripts/linux-keys.sh" install --dry-run
+  elif ! "$repo/scripts/linux-keys.sh" install; then
+    apps_failed=true
+    echo "Some desktop key settings could not be applied. Review the messages above and rerun make keys." >&2
   fi
 fi
 

@@ -6,6 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- The Ubuntu desktop keys are now saved in the repo: the GNOME shortcuts and Compose key in `linux/gnome-keys.dconf` and the `keyd` remap in `linux/keyd.conf`. `make keys` applies them (it runs in `make update` and `make bootstrap` too), and `make capture-keys` saves changes back. GNOME settings are saved before they are replaced ([#75]).
+
+### Removed
+
+- `.xbindkeysrc` and the `xbindkeys` package from the Ubuntu setup. It could not catch global keys on Wayland and clashed with the GNOME shortcuts ([#75]). If you still have a `~/.xbindkeysrc` link, delete it.
+
 ### Fixed
 
 - `make update` and `make desktop-apps` no longer download Zoom, the GitHub Copilot app and Obsidian again when the latest version is already installed, which was about 850 MB each time. The version is read from the vendor's download link (Zoom, Copilot) or the latest release (Obsidian). If it cannot be read, the download still happens ([#73]).
@@ -159,3 +167,4 @@ First numbered release.
 [#69]: https://github.com/palewire/dotfiles/issues/69
 [#71]: https://github.com/palewire/dotfiles/issues/71
 [#73]: https://github.com/palewire/dotfiles/issues/73
+[#75]: https://github.com/palewire/dotfiles/issues/75

@@ -16,8 +16,6 @@ local_file="$HOME/.zshrc.local"
 # Tracked files that are not linked into the home folder.
 SKIP=(README.md LICENSE CHANGELOG.md RELEASING.md AGENTS.md install.sh bootstrap.sh secrets.sh doctor.sh Makefile Brewfile Brewfile.mac .gitconfig .pre-commit-config.yaml "$settings")
 SKIP+=(.config/ghostty/config .config/ghostty/start)
-# Files that only make sense on Linux (a Mac skips them).
-[[ "$(uname -s)" == "Linux" ]] || SKIP+=(.xbindkeysrc)
 
 dry_run=false
 pull_settings=false
@@ -167,6 +165,8 @@ while IFS= read -r f; do
   [[ "$f" == tests/* || "$f" == .github/* ]] && skip=true
   # Internal helpers are not dotfiles and must never be linked into HOME.
   [[ "$f" == scripts/* ]] && skip=true
+  # Desktop key settings are copied into place by scripts/linux-keys.sh, not linked.
+  [[ "$f" == linux/* ]] && skip=true
   for s in "${SKIP[@]}"; do [[ "$f" == "$s" ]] && skip=true; done
   $skip || link "$f"
 done < <(git ls-files)

@@ -1,4 +1,4 @@
-.PHONY: help bootstrap install update dry-run pull-settings brew desktop-apps deployment-tools doctor test test-terminal-real lint scan-history secrets rotate
+.PHONY: help bootstrap install update dry-run pull-settings brew desktop-apps keys capture-keys deployment-tools doctor test test-terminal-real lint scan-history secrets rotate
 
 help: ## Show this list
 	@rg -N '^[a-z-]+:.*##' $(MAKEFILE_LIST) 2>/dev/null || grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST)
@@ -15,6 +15,7 @@ update: ## Pull the latest repo, update the tools, relink, and show which secret
 	./install.sh
 	./secrets.sh list
 	[ "$$(uname -s)" != Linux ] || ./scripts/desktop-apps.sh update
+	[ "$$(uname -s)" != Linux ] || ./scripts/linux-keys.sh
 	[ "$$(uname -s)" != Darwin ] || brew bundle --file=Brewfile.mac
 
 install: ## Link the files into your home folder and build the Claude settings
@@ -35,6 +36,12 @@ desktop-apps: ## Install or update desktop apps from official sources
 	[ "$$(uname -s)" != Darwin ] || brew bundle --file=Brewfile.mac
 	[ "$$(uname -s)" != Linux ] || ./scripts/desktop-apps.sh update
 
+keys: ## Apply the Ubuntu desktop keys: GNOME shortcuts and the keyd remap
+	./scripts/linux-keys.sh
+
+capture-keys: ## Save this desktop's current keys into the repo (then review the git diff)
+	./scripts/linux-keys.sh capture
+
 deployment-tools: ## Install or update Cloudflare and Vercel CLIs
 	./scripts/deployment-tools.sh
 
@@ -48,6 +55,7 @@ test: ## Run setup safety tests
 	./tests/test-agent-cli.sh
 	./tests/test-deployment-tools.sh
 	./tests/test-desktop-apps.sh
+	./tests/test-linux-keys.sh
 	bash ./tests/test-terminal.sh
 
 test-terminal-real: ## Exercise real Byobu with TEST_REAL_OMZ set to an oh-my-zsh checkout

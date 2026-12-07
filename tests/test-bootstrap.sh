@@ -59,6 +59,13 @@ if [ "$#" -gt 0 ]; then printf ' %s' "$*" >> "$TEST_CALLS"; fi
 printf '\n' >> "$TEST_CALLS"
 [ "${TEST_FAIL_UBUNTU_APPS:-0}" = 0 ]
 EOF
+cat > "$scratch/fixture/scripts/linux-keys.sh" <<'EOF'
+#!/bin/sh
+printf 'linux-keys' >> "$TEST_CALLS"
+if [ "$#" -gt 0 ]; then printf ' %s' "$*" >> "$TEST_CALLS"; fi
+printf '\n' >> "$TEST_CALLS"
+[ "${TEST_FAIL_KEYS:-0}" = 0 ]
+EOF
 cat > "$scratch/fixture/install.sh" <<'EOF'
 #!/bin/sh
 printf '%s' "$(basename "$0" .sh)" >> "$TEST_CALLS"
@@ -135,6 +142,7 @@ agent-cli install
 deployment-tools
 install
 desktop-apps install
+linux-keys install
 EOF
 assert_calls
 assert_absent "$scratch/out" "Mac apps from the Brewfile"
@@ -147,6 +155,7 @@ agent-cli install --dry-run
 deployment-tools --dry-run
 install --dry-run
 desktop-apps install --dry-run
+linux-keys install --dry-run
 EOF
 assert_calls
 assert_absent "$TEST_CALLS" "brew "
@@ -160,12 +169,21 @@ agent-cli install
 deployment-tools
 install
 desktop-apps install
+linux-keys install
 EOF
 if TEST_FAIL_UBUNTU_APPS=1 "$scratch/fixture/bootstrap.sh" >"$scratch/out" 2>&1; then
   fail "Ubuntu app failure was ignored"
 fi
 assert_calls
 assert_contains "$scratch/out" "Some Ubuntu desktop apps could not be installed"
+assert_contains "$scratch/out" "Still to do by hand"
+
+# A failed key setup is reported after everything else finished.
+: > "$TEST_CALLS"
+if TEST_FAIL_KEYS=1 "$scratch/fixture/bootstrap.sh" >"$scratch/out" 2>&1; then
+  fail "desktop key failure was ignored"
+fi
+assert_contains "$scratch/out" "Some desktop key settings could not be applied"
 assert_contains "$scratch/out" "Still to do by hand"
 
 echo "Bootstrap tests passed."

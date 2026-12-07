@@ -10,6 +10,7 @@ This repo holds Ben's personal config files. It is **public**.
 - Keep it working on both macOS and Ubuntu: no hard-coded `/home/...` paths, and use `__HOME__` in `.claude/settings.json`. `.zshrc` finds Homebrew itself.
 - `install.sh` links tracked dotfiles into `~`, renaming anything already there to `NAME.bak`. It never deletes. It excludes `scripts/` and other non-dotfiles. Run `./install.sh --dry-run` first to see what it would do.
 - Ghostty config has extra checks: resolve conflicting native macOS or XDG config files and existing Ghostty backups before installing; see README.
+- The `linux/` folder holds the Ubuntu desktop key settings (`gnome-keys.dconf` and `keyd.conf`). They are copied into place by `scripts/linux-keys.sh`, not linked, and `make capture-keys` saves the live settings back. `install.sh` skips them.
 - `.claude/settings.json` is the one file that is copied, not linked, because the live file needs the private `env` block. `./install.sh` builds the live file from the repo copy plus the `ANTHROPIC_*` lines in `~/.zshrc.local`. `./install.sh --pull-settings` copies the live file back into the repo with `env` removed.
 - `.claude/CLAUDE.md` is the single source for global agent instructions. `.codex/AGENTS.md` points to it, and `.copilot/copilot-instructions.md` and `.agents/AGENTS.md` are symlinks to it. Edit `CLAUDE.md`, not the others.
 
