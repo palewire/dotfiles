@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- `make update` and `make desktop-apps` no longer download Zoom, the GitHub Copilot app and Obsidian again when the latest version is already installed, which was about 850 MB each time. The version is read from the vendor's download link (Zoom, Copilot) or the latest release (Obsidian). If it cannot be read, the download still happens ([#73]).
 - The Ubuntu desktop apps step waits up to ten minutes for the package lock when Ubuntu's background updater is running, instead of failing every apt install at once. A Snap app that is open (Firefox, usually) is now a note, not a failure ([#71]).
 - `make update` no longer lets the Codex installer add a block to the tracked `~/.zshrc`. The installer does this when an older npm-installed Codex exists; it now runs with a plain shell, so any edit goes to `~/.profile` ([#69]).
 - Ubuntu setup now puts vendor apt sources (Signal, Tailscale, Claude Desktop) back in order after a release upgrade switches them off: it saves a copy of the old file and writes the current one, in the `.sources` format. A source that is still switched on but different is still never replaced. Tailscale and Claude Desktop move from `.list` to `.sources` files; an older active `.list` file is left alone ([#67]).
@@ -157,3 +158,4 @@ First numbered release.
 [#67]: https://github.com/palewire/dotfiles/issues/67
 [#69]: https://github.com/palewire/dotfiles/issues/69
 [#71]: https://github.com/palewire/dotfiles/issues/71
+[#73]: https://github.com/palewire/dotfiles/issues/73

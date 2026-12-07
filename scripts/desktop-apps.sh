@@ -56,6 +56,19 @@ fail_app() {
 manual_app() {
   printf 'MANUAL: %s: %s\n' "$1" "$2"
 }
+# True when a vendor's "latest" download link points at the version that is
+# already installed. The link redirects to an address that contains the
+# version, so nothing is downloaded to find out. If the version cannot be read,
+# say no and let the caller download, as it always did.
+download_is_current() {
+  local url=$1 pattern=$2 package=$3 location latest installed
+  location="$(curl -sI --proto '=https' -o /dev/null -w '%{redirect_url}' "$url" 2>/dev/null)" || return 1
+  latest="$(sed -nE "s#$pattern#\\1#p" <<<"$location")"
+  [[ -n $latest ]] || return 1
+  installed="$(dpkg-query -W -f='${Version}' "$package" 2>/dev/null)" || return 1
+  [[ $installed == "$latest" ]]
+}
+
 # Refresh one Snap. snap cannot replace an app that is running (Firefox is
 # usually open), and snapd retries on its own, so say so instead of failing.
 snap_refresh_app() {
@@ -485,6 +498,11 @@ else
           zoom) vendor_url="https://zoom.us/client/latest/zoom_amd64.deb" ;;
           discord) vendor_url="https://discord.com/api/download?platform=linux&format=deb" ;;
         esac
+        if [[ $vendor_app == zoom ]] && $apt_refresh_ok && ! $dry_run &&
+           download_is_current "$vendor_url" 'https://cdn\.zoom\.us/prod/([^/]+)/zoom_amd64\.deb' zoom; then
+          echo "zoom is already up to date."
+          continue
+        fi
         vendor_deb="$work/$vendor_app.deb"
         if ! $apt_refresh_ok; then
           fail_app "$vendor_app" "installation was skipped because apt-get update failed"
@@ -521,6 +539,8 @@ else
     elif $dry_run; then
       run curl -fL "$copilot_asset" -o "$copilot_deb"
       run sudo apt-get "${apt_lock_wait[@]}" install -y --no-install-recommends "$copilot_deb"
+    elif download_is_current "$copilot_asset" 'https://github\.com/github/app/releases/download/v?([^/]+)/.*\.deb' github; then
+      echo "GitHub Copilot app is already up to date."
     elif curl -fL "$copilot_asset" -o "$copilot_deb"; then
       run sudo apt-get "${apt_lock_wait[@]}" install -y --no-install-recommends "$copilot_deb" ||
         fail_app "GitHub Copilot app" "official release package installation or update failed"
@@ -613,14 +633,22 @@ for asset in release.get("assets", []):
         break
 PY
 )"
+        obsidian_version="${obsidian_url#*/releases/download/}"
+        obsidian_version="${obsidian_version%%/*}"
+        obsidian_version="${obsidian_version#v}"
+        obsidian_version_path="$obsidian_dir/.installed-version"
         if [[ -z $obsidian_url ]]; then
           fail_app "Obsidian" "the latest release has no valid official $obsidian_arch AppImage URL"
+        elif [[ -f $app_path && -f $obsidian_version_path && "$(cat "$obsidian_version_path")" == "$obsidian_version" ]]; then
+          echo "Obsidian is already up to date ($obsidian_version)."
         elif curl -fL "$obsidian_url" -o "$obsidian_app"; then
           if [[ ! -e $marker_path ]] &&
              ! run install -D -m 0644 "$work/obsidian.managed" "$marker_path"; then
             fail_app "Obsidian" "could not create the managed-app marker"
           elif run install -D -m 0755 "$obsidian_app" "$app_path" &&
-               { [[ -e $launcher_path ]] || run install -D -m 0644 "$work/obsidian.desktop" "$launcher_path"; }; then
+               { [[ -e $launcher_path ]] || run install -D -m 0644 "$work/obsidian.desktop" "$launcher_path"; } &&
+               printf '%s\n' "$obsidian_version" > "$work/obsidian.version" &&
+               run install -D -m 0644 "$work/obsidian.version" "$obsidian_version_path"; then
             echo "Obsidian AppImage and desktop launcher installed."
           else
             fail_app "Obsidian" "could not install its official AppImage and launcher"
