@@ -440,7 +440,7 @@ assert_absent "$TEST_CALLS" "/discord.deb"
 assert_contains "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends google-chrome-stable"
 
 # An unexpected existing apt source is preserved, and other apps continue.
-claude_source="$TEST_SYSTEM_ROOT/etc/apt/sources.list.d/claude-desktop.list"
+claude_source="$TEST_SYSTEM_ROOT/etc/apt/sources.list.d/claude-desktop.sources"
 mkdir -p "$(dirname "$claude_source")"
 printf 'user-managed repository\n' > "$claude_source"
 : > "$TEST_CALLS"
@@ -606,6 +606,83 @@ assert_contains "$chrome_source" "Architectures: arm64"
 export TEST_INSTALLED=google-chrome-stable
 "$scratch/fixture/scripts/desktop-apps.sh" update > "$scratch/out" 2>&1 ||
   { cat "$scratch/out" >&2; fail "arm64 Chrome repeat update failed"; }
+# An Ubuntu release upgrade switches third-party apt sources off. A switched-off
+# source for the vendor's own address is saved and refreshed; a file the user
+# wrote, or one that is still switched on, is never replaced. (The sudo stand-in
+# runs file installs for real in this mode, so the files can be checked.)
+apt_system="$scratch/apt-system"
+mkdir -p "$apt_system/etc/apt/sources.list.d" "$scratch/apt-home"
+export HOME="$scratch/apt-home" TEST_SYSTEM_ROOT="$apt_system"
+export DESKTOP_APPS_SYSTEM_ROOT="$apt_system" TEST_SIMULATE_CHROME=1
+export TEST_INSTALLED='' TEST_ARCH=amd64
+sources_dir="$apt_system/etc/apt/sources.list.d"
+
+# A fresh install writes Claude Desktop and Tailscale in the .sources format.
+: > "$TEST_CALLS"
+"$scratch/fixture/scripts/desktop-apps.sh" install > "$scratch/out" 2>&1 ||
+  { cat "$scratch/out" >&2; fail "fresh apt source install failed"; }
+assert_contains "$sources_dir/claude-desktop.sources" "URIs: https://downloads.claude.ai/claude-desktop/apt/stable"
+assert_contains "$sources_dir/claude-desktop.sources" "Signed-By: $apt_system/usr/share/keyrings/claude-desktop-archive-keyring.asc"
+assert_contains "$sources_dir/tailscale.sources" "Suites: noble"
+assert_contains "$sources_dir/tailscale.sources" "Signed-By: $apt_system/usr/share/keyrings/tailscale-archive-keyring.gpg"
+[[ ! -e $sources_dir/tailscale.list && ! -e $sources_dir/claude-desktop.list ]] ||
+  fail "a one-line .list file was written"
+
+# Switched-off Signal and Tailscale sources (Tailscale's names an older release).
+printf 'Types: deb\nURIs: https://updates.signal.org/desktop/apt\nSuites: xenial\nComponents: main\nSigned-By: /old.gpg\nEnabled: no\n' \
+  > "$sources_dir/signal-desktop.sources"
+printf 'Types: deb\nURIs: https://pkgs.tailscale.com/stable/ubuntu/\nSuites: questing\nComponents: main\nSigned-By: /old.gpg\nEnabled: no\n' \
+  > "$sources_dir/tailscale.sources"
+: > "$TEST_CALLS"
+"$scratch/fixture/scripts/desktop-apps.sh" update > "$scratch/out" 2>&1 ||
+  { cat "$scratch/out" >&2; fail "refreshing switched-off sources failed"; }
+assert_contains "$scratch/out" "saved a copy"
+assert_absent "$sources_dir/signal-desktop.sources" "Enabled"
+assert_contains "$sources_dir/signal-desktop.sources" "Suites: xenial"
+assert_absent "$sources_dir/tailscale.sources" "questing"
+assert_contains "$sources_dir/tailscale.sources" "Suites: noble"
+saved_copies=("$sources_dir"/*.save)
+[[ ${#saved_copies[@]} -eq 2 ]] || fail "expected two saved copies, found ${#saved_copies[@]}"
+grep -qF "Enabled: no" "$sources_dir"/tailscale.sources.*.save || fail "saved copy lost the old contents"
+assert_contains "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends signal-desktop"
+assert_contains "$TEST_CALLS" "sudo apt-get install -y --no-install-recommends tailscale"
+
+# A second run has nothing left to refresh and saves nothing more.
+: > "$TEST_CALLS"
+"$scratch/fixture/scripts/desktop-apps.sh" update > "$scratch/out" 2>&1 ||
+  fail "repeat update after refreshing failed"
+assert_absent "$scratch/out" "saved a copy"
+saved_copies=("$sources_dir"/*.save)
+[[ ${#saved_copies[@]} -eq 2 ]] || fail "a repeat run saved another copy"
+
+# A switched-off file that is not this vendor's repository is not ours to replace.
+printf 'Types: deb\nURIs: https://example.invalid/other\nSuites: stable\nEnabled: no\n' \
+  > "$sources_dir/signal-desktop.sources"
+: > "$TEST_CALLS"
+if "$scratch/fixture/scripts/desktop-apps.sh" update > "$scratch/out" 2>&1; then
+  fail "an unrelated switched-off file was replaced"
+fi
+assert_contains "$scratch/out" "existing apt source differs"
+assert_contains "$sources_dir/signal-desktop.sources" "example.invalid"
+# A source that is switched on but different is also kept.
+printf 'Types: deb\nURIs: https://updates.signal.org/desktop/apt\nSuites: xenial\nSigned-By: /mine.gpg\n' \
+  > "$sources_dir/signal-desktop.sources"
+if "$scratch/fixture/scripts/desktop-apps.sh" update > "$scratch/out" 2>&1; then
+  fail "an active, different source was replaced"
+fi
+assert_contains "$scratch/out" "existing apt source differs"
+assert_contains "$sources_dir/signal-desktop.sources" "/mine.gpg"
+rm "$sources_dir/signal-desktop.sources"
+
+# An older one-line Tailscale file that is still active is left alone: a
+# second file for the same repository would make apt warn about duplicates.
+rm "$sources_dir/tailscale.sources"
+printf 'deb [signed-by=%s/usr/share/keyrings/tailscale-archive-keyring.gpg] https://pkgs.tailscale.com/stable/ubuntu noble main\n' \
+  "$apt_system" > "$sources_dir/tailscale.list"
+"$scratch/fixture/scripts/desktop-apps.sh" update > "$scratch/out" 2>&1 || true
+assert_contains "$scratch/out" "already set up in tailscale.list"
+[[ ! -e $sources_dir/tailscale.sources ]] || fail "a duplicate Tailscale source was written"
+rm -rf "$apt_system"
 unset TEST_SIMULATE_CHROME
 export HOME="$scratch/home" TEST_SYSTEM_ROOT="$scratch/system" TEST_INSTALLED='' TEST_ARCH=amd64
 export DESKTOP_APPS_SYSTEM_ROOT="$scratch/system"
