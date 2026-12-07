@@ -120,6 +120,36 @@ chrome_sources_safe() {
   done
 }
 
+# The address each vendor's apt repository is recognised by.
+vendor_uri() {
+  case "$1" in
+    claude) echo "downloads.claude.ai/claude-desktop/apt" ;;
+    chrome) echo "dl.google.com/linux/chrome-stable/deb" ;;
+    signal) echo "updates.signal.org/desktop/apt" ;;
+    tailscale) echo "pkgs.tailscale.com/stable/ubuntu" ;;
+  esac
+}
+
+# True when apt is ignoring this vendor source: an Ubuntu release upgrade
+# switches third-party sources off with "Enabled: no". Only a regular .sources
+# file that names this vendor's own address counts, so a file the user wrote
+# for something else is never treated as ours to replace.
+source_is_switched_off() {
+  local file=$1 kind=$2
+  [[ -f $file && ! -L $file && $file == *.sources ]] || return 1
+  grep -qiE '^Enabled:[[:space:]]*(no|false|0)[[:space:]]*$' "$file" || return 1
+  grep -qF "$(vendor_uri "$kind")" "$file"
+}
+
+# True when an older one-line .list file for this vendor is still active (an
+# earlier version of this script wrote those). Writing a second file for the
+# same repository would make apt warn that it is configured twice.
+legacy_list_is_active() {
+  local file=$1 kind=$2
+  [[ -f $file && ! -L $file ]] || return 1
+  awk -v uri="$(vendor_uri "$kind")" '!/^[[:space:]]*#/ && index($0, uri) { found = 1 } END { exit !found }' "$file"
+}
+
 prepare_repo() {
   local app=$1 key_url=$2 source_path=$3 key_path=$4 source_kind=$5 fingerprint=$6
   local key_file="$work/$app.key" source_file="$work/$app.sources"
@@ -151,7 +181,12 @@ prepare_repo() {
   case "$source_kind" in
     claude)
       printf '%s\n' \
-        "deb [arch=amd64,arm64 signed-by=$key_path] https://downloads.claude.ai/claude-desktop/apt/stable stable main" \
+        "Types: deb" \
+        "URIs: https://downloads.claude.ai/claude-desktop/apt/stable" \
+        "Suites: stable" \
+        "Components: main" \
+        "Architectures: amd64 arm64" \
+        "Signed-By: $key_path" \
         > "$source_file"
       ;;
     chrome)
@@ -193,6 +228,15 @@ prepare_repo() {
         fail_app "$app" "Tailscale's apt source did not match its documented repository"
         return 1
       fi
+      # Tailscale publishes a one-line .list; write the same repository in the
+      # .sources format Ubuntu now uses, so each vendor has one file.
+      printf '%s\n' \
+        "Types: deb" \
+        "URIs: https://pkgs.tailscale.com/stable/ubuntu/" \
+        "Suites: $codename" \
+        "Components: main" \
+        "Signed-By: $key_path" \
+        > "$source_file"
       ;;
   esac
 
@@ -213,7 +257,13 @@ prepare_repo() {
       return 1
     fi
   fi
-  if [[ -L $source_path ]] || { [[ -e $source_path ]] && ! cmp -s "$source_file" "$source_path"; }; then
+  local replace_source=false legacy_list="${source_path%.sources}.list"
+  if source_is_switched_off "$source_path" "$source_kind" && ! cmp -s "$source_file" "$source_path"; then
+    replace_source=true
+  elif [[ $source_path == *.sources ]] && legacy_list_is_active "$legacy_list" "$source_kind"; then
+    echo "$app's apt source is already set up in $(basename "$legacy_list"); leaving it as it is."
+    source_file=""
+  elif [[ -L $source_path ]] || { [[ -e $source_path ]] && ! cmp -s "$source_file" "$source_path"; }; then
     fail_app "$app" "existing apt source differs; review it manually before changing it"
     return 1
   fi
@@ -221,7 +271,19 @@ prepare_repo() {
     fail_app "$app" "could not install the verified repository signing key"
     return 1
   fi
-  if [[ ! -e $source_path ]] && ! run sudo install -D -m 0644 "$source_file" "$source_path"; then
+  if $replace_source; then
+    # Keep the switched-off file. apt ignores names ending in .save, as it does
+    # for the copies Ubuntu's upgrade tool leaves behind.
+    local saved
+    saved="$source_path.$(date +%Y%m%d%H%M%S).save"
+    if ! run sudo install -D -m 0644 "$source_path" "$saved"; then
+      fail_app "$app" "could not save the switched-off apt source before replacing it"
+      return 1
+    fi
+    echo "$app's apt source was switched off (an Ubuntu upgrade does this); saved a copy as $(basename "$saved") and turning it back on."
+  fi
+  if [[ -n $source_file ]] && { [[ ! -e $source_path ]] || $replace_source; } &&
+     ! run sudo install -D -m 0644 "$source_file" "$source_path"; then
     fail_app "$app" "could not install the official apt source"
     return 1
   fi
@@ -324,7 +386,7 @@ else
       if [[ $mode == update ]] || ! is_installed claude-desktop; then
         if prepare_repo "Claude Desktop" \
           https://downloads.claude.ai/claude-desktop/key.asc \
-          "$(system_path /etc/apt/sources.list.d/claude-desktop.list)" \
+          "$(system_path /etc/apt/sources.list.d/claude-desktop.sources)" \
           "$(system_path /usr/share/keyrings/claude-desktop-archive-keyring.asc)" \
           claude 31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE; then
           apt_ready+=(claude-desktop)
@@ -355,7 +417,7 @@ else
     if [[ -n $codename ]] && { [[ $mode == update ]] || ! is_installed tailscale; }; then
       if prepare_repo "Tailscale" \
         "https://pkgs.tailscale.com/stable/ubuntu/$codename.noarmor.gpg" \
-        "$(system_path /etc/apt/sources.list.d/tailscale.list)" \
+        "$(system_path /etc/apt/sources.list.d/tailscale.sources)" \
         "$(system_path /usr/share/keyrings/tailscale-archive-keyring.gpg)" \
         tailscale 2596A99EAAB33821893C0A79458CA832957F5868; then
         apt_ready+=(tailscale)
