@@ -393,6 +393,15 @@ else
           echo "$vendor_app is already installed."
           continue
         fi
+        # Discord installed as a Snap stays a Snap; a second copy from the .deb would clash.
+        if [[ $vendor_app == discord ]] && command -v snap >/dev/null 2>&1 && snap list discord >/dev/null 2>&1; then
+          if [[ $mode == update ]]; then
+            run sudo snap refresh discord || fail_app "discord" "Snap refresh failed"
+          else
+            echo "discord is already installed as a Snap."
+          fi
+          continue
+        fi
         case "$vendor_app" in
           zoom) vendor_url="https://zoom.us/client/latest/zoom_amd64.deb" ;;
           discord) vendor_url="https://discord.com/api/download?platform=linux&format=deb" ;;
