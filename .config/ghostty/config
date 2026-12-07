@@ -15,3 +15,8 @@ notify-on-command-finish = unfocused
 notify-on-command-finish-after = 30s
 # Explicit shell expansion allows the same home-relative command on both systems.
 command = shell:"$HOME/.config/ghostty/start"
+# Shift+Enter inserts a newline in Claude Code.
+keybind = shift+enter=text:\x1b\r
+# Settings for one machine only go in ~/.config/ghostty/local (not tracked).
+# It loads last, so anything set there wins over this file.
+config-file = ?local

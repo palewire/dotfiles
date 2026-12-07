@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- The shared Ghostty config adds Shift+Enter for new lines in Claude Code, and loads an optional untracked `~/.config/ghostty/local` last, so each machine can keep its own font size, opacity and similar settings ([#65]).
 - Check a subset of real setup downloads and installs weekly on disposable macOS and Ubuntu runners.
 - Install and update QGIS from Ubuntu's Universe repository on supported desktop systems; QGIS is already installed on macOS through Homebrew.
 - Install Zoom, Discord, Google Chrome and Raspberry Pi Imager on supported Mac and Ubuntu systems, and Syncthing through the shared Homebrew tools without starting or configuring it.
@@ -144,3 +145,4 @@ First numbered release.
 [#14]: https://github.com/palewire/dotfiles/pull/14
 [#16]: https://github.com/palewire/dotfiles/pull/16
 [#18]: https://github.com/palewire/dotfiles/pull/18
+[#65]: https://github.com/palewire/dotfiles/issues/65
