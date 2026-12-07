@@ -19,14 +19,14 @@ case "$(uname -s)" in
 esac
 
 install_cli() {
-  local name=$1 url=$2 interpreter=$3 profile_shell=${4:-}
+  local name=$1 url=$2 interpreter=$3
+  shift 3
+  # Anything left over is NAME=value settings for the installer to run with.
   if $dry_run; then
     echo "  would $mode $name from $url"
-  elif [[ -n $profile_shell ]]; then
+  elif (($# > 0)); then
     echo "==> $mode $name"
-    # SHELL decides which startup file the installer may edit. A plain shell
-    # sends any edit to ~/.profile, never to the tracked ~/.zshrc.
-    curl -fsSL "$url" | env SHELL="$profile_shell" "$interpreter"
+    curl -fsSL "$url" | env "$@" "$interpreter"
   else
     echo "==> $mode $name"
     curl -fsSL "$url" | "$interpreter"
@@ -34,7 +34,12 @@ install_cli() {
 }
 
 install_cli "Claude Code" "https://claude.ai/install.sh" bash
-# The Codex installer adds a PATH block to a startup file when it finds an older
-# npm-installed Codex, even if the folder is already on PATH.
-install_cli "OpenAI Codex CLI" "https://chatgpt.com/codex/install.sh" sh /bin/sh
+# Two settings for the Codex installer:
+# - SHELL decides which startup file it may edit. It adds a PATH block when it
+#   finds an older npm-installed Codex, even if the folder is already on PATH. A
+#   plain shell sends any edit to ~/.profile, never to the tracked ~/.zshrc.
+# - CODEX_NON_INTERACTIVE makes it answer no to its questions, "Start Codex now?"
+#   and "Uninstall the existing Codex?", so an update never stops to ask.
+install_cli "OpenAI Codex CLI" "https://chatgpt.com/codex/install.sh" sh \
+  SHELL=/bin/sh CODEX_NON_INTERACTIVE=1
 install_cli "GitHub Copilot CLI" "https://gh.io/copilot-install" bash
