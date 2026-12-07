@@ -22,6 +22,7 @@ for interpreter in bash sh; do
 #!/bin/sh
 printf '%s\n' "$0" >> "$TEST_CALLS"
 printf 'shell=%s\n' "${SHELL:-}" >> "$TEST_CALLS"
+printf 'noninteractive=%s\n' "${CODEX_NON_INTERACTIVE:-}" >> "$TEST_CALLS"
 cat >/dev/null
 [ -z "${TEST_FAIL_INSTALLER:-}" ] || exit 24
 EOF
@@ -46,6 +47,9 @@ assert_count "$scratch/calls" '^/.*/sh$' 1
 # Only the Codex installer is run with a plain shell, so it cannot edit ~/.zshrc.
 assert_count "$scratch/calls" '^shell=/bin/sh$' 1
 assert_count "$scratch/calls" '^shell=/usr/bin/zsh$' 2
+# And only the Codex installer is told never to ask questions.
+assert_count "$scratch/calls" '^noninteractive=1$' 1
+assert_count "$scratch/calls" '^noninteractive=$' 2
 [[ ! -e "$HOME/.claude" && ! -e "$HOME/.config" ]] || fail "installer test created sign-in data"
 
 rm "$scratch/calls"
