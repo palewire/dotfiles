@@ -1,0 +1,35 @@
+[org/gnome/settings-daemon/plugins/media-keys]
+area-screenshot=['Print']
+custom-keybindings=['/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom0/', '/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/myna/', '/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/calculator/', '/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/settings/']
+pause=@as []
+play=['F9']
+screenshot=@as []
+volume-down=['F11']
+volume-mute=['F10']
+volume-up=['F12']
+
+[org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/calculator]
+binding='Scroll_Lock'
+command='gnome-calculator'
+name='Calculator'
+
+[org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom0]
+binding='<Super>k'
+command='__HOME__/Code/ask-kip/ask-kip.sh'
+name='Ask Kip'
+
+[org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/myna]
+binding='Menu'
+command='gdbus call --session --dest com.canonical.Myna.Dictation --object-path /com/canonical/Myna/Dictation --method com.canonical.Myna.Dictation.Toggle'
+name='Dictation'
+
+[org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/settings]
+binding='Pause'
+command='gnome-control-center'
+name='Settings'
+
+[org/gnome/desktop/input-sources]
+current=uint32 0
+per-window=false
+sources=[('xkb', 'us')]
+xkb-options=['compose:ralt']

@@ -117,12 +117,33 @@ To exercise actual Byobu and tmux as well, set `TEST_REAL_OMZ` to a clean checko
 
 - Links each tracked dotfile into your home folder, using the same path it has in the repo. A new dotfile you commit is picked up automatically.
 - Keeps internal setup helpers in `scripts/` and never links that directory into your home folder.
-- Skips `.xbindkeysrc` on a Mac, because it is for Linux desktops.
+- Keeps the Ubuntu desktop key settings in `linux/` and never links them into your home folder; `scripts/linux-keys.sh` copies them into place (see Desktop keys).
 - Links Ghostty's shared config and startup script after checking for conflicting config files and existing backups.
 - Builds `~/.claude/settings.json` from `.claude/settings.json` plus the `ANTHROPIC_*` lines in `~/.zshrc.local`, filling in your home folder path.
 - `make pull-settings` copies your live Claude settings back into the repo, with the private block removed, so you can review and commit changes.
 
 Codex, Copilot and generic agents read short files that point back to `.claude/CLAUDE.md`, so global instructions are written once. Skills in `.claude/skills/` are linked into `~/.agents/skills` and `~/.codex/skills` too, one folder at a time so Codex keeps its own. After linking, the installer checks that every pointer still resolves.
+
+## Desktop keys (Ubuntu with GNOME)
+
+The custom keys on the Ubuntu desktop live in two places, and both are saved in this repo under `linux/`:
+
+| Key | What it does | Set in |
+|---|---|---|
+| Right Alt | Compose key | GNOME (`compose:ralt`) |
+| Scroll Lock | Opens Calculator | GNOME custom shortcut |
+| Menu | Turns Myna dictation on and off | GNOME custom shortcut |
+| Pause | Opens Settings | GNOME custom shortcut |
+| Super+K | Runs `~/Code/ask-kip/ask-kip.sh` | GNOME custom shortcut |
+| F9, F10, F11, F12 | Play, mute, volume down, volume up | GNOME media keys |
+| Right Super | Becomes F13 | the `keyd` background service |
+
+- `linux/gnome-keys.dconf` holds the GNOME settings. Your home folder is written as `__HOME__` and filled in when applied.
+- `linux/keyd.conf` is the `keyd` config. It is copied to `/etc/keyd/default.conf`.
+- `make keys` applies both, and `make update` and `make bootstrap` do it for you. It only asks for your password when the `keyd` config or package has to change. The GNOME settings you had before are saved in `~/.local/share/dotfiles-linux-keys/` first, and the old `keyd` config is saved next to it as a `.bak` file.
+- A desktop that is not GNOME, a headless machine and a Mac are skipped.
+- To change a key, change it in GNOME Settings (or edit `/etc/keyd/default.conf`), run `make capture-keys`, and commit the result. The repo is the source of truth: `make keys` puts back anything in these GNOME settings that differs from the saved file.
+- Why not `.xbindkeysrc`? It cannot catch global key presses on Wayland, so it was retired. If an old `~/.xbindkeysrc` link is still there, remove it, and run `sudo apt remove xbindkeys` if you want the program gone too.
 
 ## Ghostty and Byobu
 
