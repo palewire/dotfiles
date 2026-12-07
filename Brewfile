@@ -26,7 +26,8 @@ brew "fzf"
 brew "uv"
 brew "pnpm"
 brew "gnupg"
-brew "syncthing"
+# Ubuntu may already have Syncthing from apt; a second copy would clash with it.
+brew "syncthing" unless OS.linux? && system("dpkg -s syncthing >/dev/null 2>&1")
 
 # Shell extras that .zshrc loads when they are installed (the two zsh plugins come from oh-my-zsh, see bootstrap.sh)
 brew "zoxide"

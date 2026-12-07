@@ -6,8 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- On Ubuntu, a Discord Snap is no longer installed a second time from the `.deb`, and Homebrew's Syncthing is skipped when Ubuntu's own package is installed ([#65]).
+
 ### Added
 
+- The shared Byobu config now carries the mouse, history, extended-key, focus and clipboard settings from the Ubuntu desktop, and loads an optional untracked `~/.byobu/local.tmux` last ([#65]).
+- The shared Ghostty config now uses the Ubuntu desktop's settings on every machine: 14 point font, no vertical padding with balanced padding, 90% opacity, no cursor blink, double mouse scroll speed, a 100,000,000-byte scrollback and no confirm-on-close. It also adds Shift+Enter for new lines in Claude Code, and loads an optional untracked `~/.config/ghostty/local` last for settings that belong to one machine ([#65]).
 - Check a subset of real setup downloads and installs weekly on disposable macOS and Ubuntu runners.
 - Install and update QGIS from Ubuntu's Universe repository on supported desktop systems; QGIS is already installed on macOS through Homebrew.
 - Install Zoom, Discord, Google Chrome and Raspberry Pi Imager on supported Mac and Ubuntu systems, and Syncthing through the shared Homebrew tools without starting or configuring it.
@@ -144,3 +150,4 @@ First numbered release.
 [#14]: https://github.com/palewire/dotfiles/pull/14
 [#16]: https://github.com/palewire/dotfiles/pull/16
 [#18]: https://github.com/palewire/dotfiles/pull/18
+[#65]: https://github.com/palewire/dotfiles/issues/65

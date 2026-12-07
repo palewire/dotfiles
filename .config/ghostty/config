@@ -1,17 +1,27 @@
 theme = Catppuccin Mocha
 window-theme = dark
 font-family = IBM Plex Mono
-font-size = 19
+font-size = 14
 window-padding-x = 8
-window-padding-y = 6
+window-padding-y = 0
+window-padding-balance = true
+background-opacity = 0.9
 macos-option-as-alt = true
 copy-on-select = clipboard
-# Ghostty measures scrollback in bytes, not lines: 50 MiB.
-scrollback-limit = 52428800
-confirm-close-surface = true
+# Ghostty measures scrollback in bytes, not lines: 100,000,000 bytes (about 95 MiB).
+scrollback-limit = 100000000
+mouse-scroll-multiplier = 2
+cursor-style-blink = false
+shell-integration-features = no-cursor
+confirm-close-surface = false
 window-save-state = always
 mouse-hide-while-typing = true
 notify-on-command-finish = unfocused
 notify-on-command-finish-after = 30s
+# Shift+Enter inserts a newline in Claude Code.
+keybind = shift+enter=text:\x1b\r
 # Explicit shell expansion allows the same home-relative command on both systems.
 command = shell:"$HOME/.config/ghostty/start"
+# Settings for one machine only go in ~/.config/ghostty/local (not tracked).
+# It loads last, so anything set there wins over this file. A missing file is ignored.
+config-file = ?local
