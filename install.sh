@@ -215,6 +215,28 @@ install_zsh_plugins() {
 }
 install_zsh_plugins
 
+# vim plugins that .vim/vimrc lists, including the seoul256 color scheme. vim-plug is
+# the small helper that fetches them, so get it first. A copy already there is left alone.
+install_vim_plugins() {
+  local plug="$HOME/.vim/autoload/plug.vim"
+  if ! command -v vim >/dev/null 2>&1; then
+    echo "note: vim is not installed, so the vim plugins were skipped."
+    return
+  fi
+  if [[ -d "$HOME/.vim/autoload/seoul256.vim" ]]; then echo "already there: vim plugins"; return; fi
+  if [[ ! -f $plug ]]; then
+    run curl -fsSLo "$plug" --create-dirs https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim || {
+      echo "note: could not download vim-plug, so the vim plugins were skipped. Rerun ./install.sh when online." >&2
+      return
+    }
+  fi
+  if $dry_run; then echo "would install: vim plugins"
+  elif vim -es -u "$HOME/.vim/vimrc" -i NONE -c 'PlugInstall --sync' -c 'qa!' </dev/null >/dev/null 2>&1 \
+    && [[ -d "$HOME/.vim/autoload/seoul256.vim" ]]; then echo "installed:      vim plugins"
+  else echo "note: the vim plugins did not install. Open vim and run :PlugInstall to see why." >&2; fi
+}
+install_vim_plugins
+
 # Share each skill with the other agents, one folder at a time so Codex keeps its own skills.
 for skill in "$repo"/.claude/skills/*/; do
   name="$(basename "$skill")"

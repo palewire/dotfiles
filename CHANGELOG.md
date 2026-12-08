@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Vim no longer complains that it cannot find the seoul256 color scheme on a new machine. `./install.sh` now downloads vim-plug and installs the vim plugins listed in `.vim/vimrc`, and vim starts quietly if a plugin is missing.
+
 ## [3.1.1] - 2026-12-08
 
 ### Changed
