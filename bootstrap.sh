@@ -57,6 +57,12 @@ if [[ -n $brew_bin ]]; then echo "Already installed at $brew_bin"
 else
   if $dry_run; then echo "  would run: the official Homebrew installer (https://brew.sh)"
   else
+    # The installer runs without prompts, so it can only use sudo if it is already unlocked.
+    # Ask for the password once here. Your account must be a Mac administrator.
+    if ! sudo -n true 2>/dev/null; then
+      echo "Homebrew needs administrator access. Enter your password to continue."
+      sudo -v || { echo "Could not get administrator access. Use an admin account, then rerun make bootstrap." >&2; exit 1; }
+    fi
     NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
     for b in /opt/homebrew/bin/brew /usr/local/bin/brew /home/linuxbrew/.linuxbrew/bin/brew; do
       [[ -x $b ]] && { brew_bin=$b; break; }

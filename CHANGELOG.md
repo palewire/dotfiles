@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Setup on a new Mac no longer fails with "Insufficient permissions to install Homebrew". It now asks for your administrator password before running the Homebrew installer.
+
 ## [3.1.0] - 2026-12-07
 
 ### Added
