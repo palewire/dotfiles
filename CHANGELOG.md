@@ -13,6 +13,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- The README now describes one way to set up the company gateway: plain `ANTHROPIC_*` lines (with `ANTHROPIC_AUTH_TOKEN="$TR_GATEWAY_TOKEN"`) plus a guard-only `claude()` function, instead of a function that carried its own copy of the address and token. `make rotate NAME=TR_GATEWAY_TOKEN` now rebuilds `~/.claude/settings.json`, so a rotated token does not leave a stale copy.
+- Removed a `Write(...)` permission rule for `~/.claude/settings.json` that Claude Code ignored and warned about on every start. The `Edit(...)` rule already covers it.
 - The company gateway token now has one name everywhere: `TR_GATEWAY_TOKEN`. The README's Claude Code wrapper example used `TR_AI_GATEWAY_KEY`, which did not match the Codex config or the `make rotate` examples. If your `~/.zshrc.local` uses the old name, rename it there.
 
 - Vim no longer complains that it cannot find the seoul256 color scheme on a new machine. `./install.sh` now downloads vim-plug and installs the vim plugins listed in `.vim/vimrc`, and vim starts quietly if a plugin is missing.
