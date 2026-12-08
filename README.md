@@ -178,20 +178,19 @@ The shared Git config provides `git ap` for interactive patch staging, shows the
 
 `smimesign` is installed by `Brewfile.mac`. On a Mac with the company certificates in the system keychain, `make certs` builds a bundle you can use for `sslCAInfo` (`~/.company-ca/ca-bundle.pem`), so you do not need to find one by hand.
 
-**`~/.zshrc.local`** holds the company AI gateway for Claude Code and its token (see "Private values" below). Add a `claude()` function that refuses to start without the token and passes the gateway address to the real program. Replace the example address in your private file with the address from your company’s instructions:
+**`~/.zshrc.local`** holds the company AI gateway address and token (see "Private values" below). Claude Code reads the address, token and default model from plain `ANTHROPIC_*` lines there, which `./install.sh` copies into `~/.claude/settings.json`. Add a small `claude()` function as a guard, so Claude Code refuses to start without the token instead of falling back to a personal sign-in:
 
 ```zsh
-export TR_GATEWAY_TOKEN=...   # the token
 claude() {
   if [[ -z "${TR_GATEWAY_TOKEN:-}" ]]; then
     print -u2 -- "TR_GATEWAY_TOKEN is not set; refusing to start Claude Code."
     return 1
   fi
-  ANTHROPIC_BASE_URL="https://your-gateway.example.com" \
-  ANTHROPIC_AUTH_TOKEN="$TR_GATEWAY_TOKEN" \
-    command "$HOME/.local/bin/claude" "$@"
+  command "$HOME/.local/bin/claude" "$@"
 }
 ```
+
+The function carries no address or token of its own. Both live in the lines under "Private values" below, so each value exists in exactly one place.
 
 ### Claude Code plugins
 
@@ -250,9 +249,10 @@ When moving to a new computer:
 This repo is public. Secrets stay out of it. They all live in one file, `~/.zshrc.local`, which `.zshrc` loads if it exists:
 
 ```sh
-export TR_GATEWAY_TOKEN=...          # shell tokens: use export
-ANTHROPIC_BASE_URL=...               # Claude Code values: plain lines, no export
-ANTHROPIC_AUTH_TOKEN=...
+export TR_GATEWAY_TOKEN=...          # the one gateway token: use export
+ANTHROPIC_BASE_URL=https://...       # Claude Code values: plain lines, no export
+ANTHROPIC_AUTH_TOKEN="$TR_GATEWAY_TOKEN"   # points at the token above, so it is stored once
+ANTHROPIC_DEFAULT_SONNET_MODEL=...   # the default model on the gateway
 CODEX_BASE_URL=https://...           # Codex gateway address: plain line, used by install.sh
 ```
 
@@ -278,7 +278,7 @@ Agents should use synthetic values for tests and treat inherited variables as pr
 ### Rotating a key
 
 - `make secrets` lists each private value with the date it was last changed and flags any older than 90 days. It never shows the values.
-- `make rotate NAME=TR_GATEWAY_TOKEN` asks for the new value (hidden as you type), swaps it into `~/.zshrc.local`, stamps today's date and, for `ANTHROPIC_*` values, rebuilds `~/.claude/settings.json`. Then revoke the old key where it was issued, and open a new terminal.
+- `make rotate NAME=TR_GATEWAY_TOKEN` asks for the new value (hidden as you type), swaps it into `~/.zshrc.local`, stamps today's date and, for `ANTHROPIC_*` values and `TR_GATEWAY_TOKEN`, rebuilds `~/.claude/settings.json`, which holds a copy. Then revoke the old key where it was issued, and open a new terminal.
 
 A secret scanner runs on every commit (`uvx pre-commit install` turns it on) and on every pull request.
 

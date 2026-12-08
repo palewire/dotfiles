@@ -6,7 +6,8 @@
 #   ./secrets.sh set NAME        type a new value (hidden) and swap it in, stamped with today's date
 #
 # Rotating a key: get the new one from wherever it is issued, run `./secrets.sh set NAME`,
-# then revoke the old one at the source. Claude Code values (ANTHROPIC_*) are copied into
+# then revoke the old one at the source. Claude Code values (ANTHROPIC_*), and the shared
+# TR_GATEWAY_TOKEN that ANTHROPIC_AUTH_TOKEN points to, are copied into
 # ~/.claude/settings.json automatically. Open shells need `source ~/.zshrc.local`
 # or a new terminal to see the change.
 set -euo pipefail
@@ -46,7 +47,10 @@ list_secrets() {
 set_secret() {
   local name="${1:-}" value prefix="export " tmp found=false line
   [[ "$name" =~ ^[A-Z][A-Z0-9_]*$ ]] || { echo "Give a name in capitals, like TR_GATEWAY_TOKEN." >&2; exit 1; }
-  if [[ "$name" == ANTHROPIC_* ]]; then "$repo/scripts/check-worktree.sh"; fi
+  # The Claude settings hold a copy of these, so changing one rebuilds them.
+  local feeds_claude=false
+  [[ "$name" == ANTHROPIC_* || "$name" == TR_GATEWAY_TOKEN ]] && feeds_claude=true
+  if $feeds_claude; then "$repo/scripts/check-worktree.sh"; fi
   # Claude Code values are plain lines so they are not passed to every program.
   [[ "$name" == ANTHROPIC_* ]] && prefix=""
   if [[ -t 0 ]]; then
@@ -74,7 +78,7 @@ set_secret() {
   mv "$tmp" "$file"; trap - EXIT
   echo "Updated $name in $file (stamped $(date +%Y-%m-%d))."
 
-  if [[ "$name" == ANTHROPIC_* ]]; then
+  if $feeds_claude; then
     "$repo/install.sh" | grep -E 'built|up to date|note' || true
   fi
   echo "Now revoke the old $name where it was issued."

@@ -98,6 +98,10 @@ if printf 'private-test-value\n' | "$scratch/linked/secrets.sh" set ANTHROPIC_TE
   fail "secret rotation accepted a worktree"
 fi
 assert_contains "$scratch/out" "Refusing"
+if printf 'private-test-value\n' | "$scratch/linked/secrets.sh" set TR_GATEWAY_TOKEN >"$scratch/out" 2>&1; then
+  fail "gateway token rotation accepted a worktree"
+fi
+assert_contains "$scratch/out" "Refusing"
 [[ ! -e "$TEST_CALLS" && ! -e "$scratch/sourced" && ! -e "$HOME/.zshrc" ]] || fail "refusal had side effects"
 
 # Dry runs remain available in a linked worktree but must not source private
