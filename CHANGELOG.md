@@ -6,15 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [3.1.1] - 2026-12-08
+
 ### Changed
 
-- `make bootstrap` now numbers its steps, shows each Homebrew download and install, and asks for your administrator password once at the start instead of mid-install.
+- `make bootstrap` now numbers its steps, shows each Homebrew download and install, and asks for your administrator password once at the start instead of mid-install ([#86]).
 
 ### Fixed
 
-- Setup no longer fails on the removed `wkhtmltopdf` cask, and skips Google Chrome when it is already in `/Applications`, as on many work computers.
-
-- Setup on a new Mac no longer fails with "Insufficient permissions to install Homebrew". It now asks for your administrator password before running the Homebrew installer.
+- Setup on a new Mac no longer fails with "Insufficient permissions to install Homebrew". It asks for your administrator password before running the Homebrew installer ([#85], [#86]).
+- Setup no longer fails on the removed `wkhtmltopdf` cask, and skips Google Chrome when it is already in `/Applications`, as on many work computers ([#86]).
 
 ## [3.1.0] - 2026-12-07
 
@@ -158,7 +159,8 @@ First numbered release.
 - Keep all private values in one untracked file, `~/.zshrc.local`, and manage
   them with `secrets.sh` ([#6]).
 
-[Unreleased]: https://github.com/palewire/dotfiles/compare/3.1.0...HEAD
+[Unreleased]: https://github.com/palewire/dotfiles/compare/3.1.1...HEAD
+[3.1.1]: https://github.com/palewire/dotfiles/compare/3.1.0...3.1.1
 [3.1.0]: https://github.com/palewire/dotfiles/compare/3.0.0...3.1.0
 [3.0.0]: https://github.com/palewire/dotfiles/compare/2.0.0...3.0.0
 [2.0.0]: https://github.com/palewire/dotfiles/compare/1.3.0...2.0.0
@@ -184,3 +186,5 @@ First numbered release.
 [#77]: https://github.com/palewire/dotfiles/issues/77
 [#79]: https://github.com/palewire/dotfiles/issues/79
 [#81]: https://github.com/palewire/dotfiles/issues/81
+[#85]: https://github.com/palewire/dotfiles/pull/85
+[#86]: https://github.com/palewire/dotfiles/pull/86
