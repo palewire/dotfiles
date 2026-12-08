@@ -20,7 +20,7 @@ for f in install.sh bootstrap.sh doctor.sh secrets.sh Makefile; do
 done
 rm -f "$scratch/main/agent-cli.sh" "$scratch/main/deployment-tools.sh" "$scratch/main/check-worktree.sh" "$scratch/main/desktop-apps.sh"
 mkdir -p "$scratch/main/scripts"
-cp "$repo/scripts/"*.sh "$scratch/main/scripts/"
+cp "$repo/scripts/"*.sh "$repo/scripts/codex-config.toml" "$scratch/main/scripts/"
 cp -R "$repo/linux" "$scratch/main/linux"
 printf '#!/bin/sh\nexit 0\n' > "$scratch/main/scripts/new-helper.sh"
 mkdir -p "$scratch/main/.github/workflows"
@@ -225,6 +225,21 @@ PY
 [[ -s "$scratch/jq-calls" && ! -e "$scratch/jq-leak" ]] || fail "private fixture appeared in jq arguments"
 assert_absent "$scratch/out" "synthetic-private-marker"
 assert_absent "$scratch/out" "second-synthetic-marker"
+
+# Codex config: not created without a gateway address, built from it when present,
+# and never replaced once it exists.
+[[ ! -e "$HOME/.codex/config.toml" ]] || fail "Codex config was created without a gateway address"
+assert_contains "$scratch/out" "no CODEX_BASE_URL"
+printf "CODEX_BASE_URL='https://synthetic-gateway.invalid/v1'\n" >> "$HOME/.zshrc.local"
+"$scratch/main/install.sh" >"$scratch/out" 2>&1 || fail "install with Codex gateway failed"
+grep -qF 'base_url = "https://synthetic-gateway.invalid/v1"' "$HOME/.codex/config.toml" || fail "Codex gateway address missing"
+grep -q '__GATEWAY_URL__' "$HOME/.codex/config.toml" && fail "Codex placeholder was left in"
+[[ "$(stat -c %a "$HOME/.codex/config.toml" 2>/dev/null || stat -f %Lp "$HOME/.codex/config.toml")" == 600 ]] || fail "Codex config is not private"
+assert_absent "$scratch/out" "synthetic-gateway"
+printf '# edited by Codex\n' >> "$HOME/.codex/config.toml"
+"$scratch/main/install.sh" >"$scratch/out" 2>&1 || fail "install with existing Codex config failed"
+grep -qF '# edited by Codex' "$HOME/.codex/config.toml" || fail "existing Codex config was replaced"
+rm "$HOME/.codex/config.toml"
 
 # If the local file has no matching values, retain the live env object.
 printf 'UNRELATED_SETTING=present\n' > "$HOME/.zshrc.local"

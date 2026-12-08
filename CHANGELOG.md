@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- `./install.sh` (and so `make bootstrap`) now creates `~/.codex/config.toml` from the shared settings in `scripts/codex-config.toml` and a private `CODEX_BASE_URL` line in `~/.zshrc.local`. An existing Codex config is never replaced, and the gateway address stays out of the repo.
+
 ### Fixed
 
 - Vim no longer complains that it cannot find the seoul256 color scheme on a new machine. `./install.sh` now downloads vim-plug and installs the vim plugins listed in `.vim/vimrc`, and vim starts quietly if a plugin is missing.

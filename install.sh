@@ -237,6 +237,30 @@ install_vim_plugins() {
 }
 install_vim_plugins
 
+# Codex settings. The shared part is in scripts/codex-config.toml. The private gateway
+# address comes from a plain CODEX_BASE_URL=... line in ~/.zshrc.local. An existing
+# ~/.codex/config.toml is never touched, because Codex writes its own entries into it.
+setup_codex_config() {
+  local live="$HOME/.codex/config.toml" url
+  if [[ -e $live ]]; then echo "already there: .codex/config.toml (left alone)"; return; fi
+  if $dry_run; then echo "would build:    .codex/config.toml (private values are not read)"; return; fi
+  # shellcheck disable=SC2016  # the single quotes are on purpose: bash -c expands them
+  url="$(env -i HOME="$HOME" PATH="$PATH" bash -c 'source "$1" >/dev/null 2>&1 || true; printf "%s" "${CODEX_BASE_URL:-}"' _ "$local_file" 2>/dev/null || true)"
+  if [[ -z $url ]]; then
+    echo "note: no CODEX_BASE_URL line in $local_file, so .codex/config.toml was not created."
+    echo "      Add CODEX_BASE_URL=... (the company gateway address), then run ./install.sh again."
+    return
+  fi
+  if [[ $url != https://* || $url == *[\"$'\n'\\\|]* ]]; then
+    echo "note: CODEX_BASE_URL must start with https:// and have no quote, backslash, | or line break, so .codex/config.toml was not created." >&2
+    return
+  fi
+  mkdir -p "$(dirname "$live")"
+  (umask 077; sed "s|__GATEWAY_URL__|${url//&/\\&}|" "$repo/scripts/codex-config.toml" > "$live")
+  echo "built:          .codex/config.toml"
+}
+setup_codex_config
+
 # Share each skill with the other agents, one folder at a time so Codex keeps its own skills.
 for skill in "$repo"/.claude/skills/*/; do
   name="$(basename "$skill")"
@@ -265,6 +289,6 @@ if ! $dry_run; then check_pointers || { echo "Fix the problems above and run aga
 
 echo
 echo "Not tracked, create by hand if you need them:"
-echo "  ~/.zshrc.local    all private values: shell tokens, plus ANTHROPIC_* lines for Claude Code"
+echo "  ~/.zshrc.local    all private values: shell tokens, plus ANTHROPIC_* lines for Claude Code and CODEX_BASE_URL for Codex"
 $dry_run && echo && echo "(dry run: nothing was changed)"
 exit 0
