@@ -70,7 +70,7 @@ set laststatus=2
 set pastetoggle=<C-p>
 
 let g:seoul256_background = 233
-colo seoul256
+silent! colo seoul256
 
 let NERDTreeShowHidden=1
 
