@@ -250,6 +250,14 @@ if [[ -z "$CLAUDECODE" ]]; then
   command -v bat >/dev/null && export MANPAGER="sh -c 'col -bx | bat -l man -p'"
 fi
 
+# Company certificates (Mac): point Node, Python and similar tools at the bundle that
+# scripts/company-certs.sh builds, unless the company's own tool already set them.
+if [[ -f "$HOME/.company-ca/ca-bundle.pem" ]]; then
+  export NODE_EXTRA_CA_CERTS="${NODE_EXTRA_CA_CERTS:-$HOME/.company-ca/ca-bundle.pem}"
+  export REQUESTS_CA_BUNDLE="${REQUESTS_CA_BUNDLE:-$HOME/.company-ca/ca-bundle.pem}"
+  export SSL_CERT_FILE="${SSL_CERT_FILE:-$HOME/.company-ca/ca-bundle.pem}"
+fi
+
 # Work settings (the company AI gateway, tokens) live in ~/.zshrc.local, which
 # is not tracked. See the README.
 [[ -f ~/.zshrc.local ]] && source ~/.zshrc.local

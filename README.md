@@ -176,7 +176,7 @@ The shared Git config provides `git ap` for interactive patch staging, shows the
 	sslCAInfo = /path/to/your/company-ca-bundle.pem
 ```
 
-`smimesign` is installed by `Brewfile.mac`.
+`smimesign` is installed by `Brewfile.mac`. On a Mac with the company certificates in the system keychain, `make certs` builds a bundle you can use for `sslCAInfo` (`~/.company-ca/ca-bundle.pem`), so you do not need to find one by hand.
 
 **`~/.zshrc.local`** holds the company AI gateway for Claude Code and its token (see "Private values" below). Add a `claude()` function that refuses to start without the token and passes the gateway address to the real program. Replace the example address in your private file with the address from your company’s instructions:
 
@@ -239,7 +239,7 @@ When moving to a new computer:
 - [ ] Clone this repo and run `make bootstrap` to install the tools, coding-agent CLIs and apps in `Brewfile.mac`.
 - [ ] Create `~/.gitconfig.local` and `~/.zshrc.local` by hand. Keep secrets out of this public repo; get fresh credentials where practical rather than blindly copying them. Store private values in your password manager and `~/.zshrc.local`.
 - [ ] If using Codex with the company gateway, put `CODEX_BASE_URL=...` in `~/.zshrc.local` and run `./install.sh` to build `~/.codex/config.toml`, then sign in using the company's approved method. Keep the gateway address and credentials out of this repo.
-- [ ] Run the company's certificate tool on the new Mac to add `REQUESTS_CA_BUNDLE`, `NODE_EXTRA_CA_CERTS` and similar lines to `~/.zprofile`; don't copy those lines from the old Mac.
+- [ ] Run the company's certificate tool on the new Mac (on Reuters Macs, "Zscaler SSL Automation" from Self Service), which puts the company certificates in the system keychain. Then run `make certs` (`./install.sh` does it too). It builds `~/.company-ca/ca-bundle.pem` from the Mac's trusted roots plus the Zscaler and Thomson Reuters certificates, and `.zshrc` points `NODE_EXTRA_CA_CERTS`, `REQUESTS_CA_BUNDLE` and `SSL_CERT_FILE` at it, so Node, Python and uv trust the proxy. Don't copy certificate lines from the old Mac.
 - [ ] Review `~/.ssh`, `~/.gnupg`, `~/.aws` and project `.env` files. Reissue keys and credentials where practical. If transferring a project `.env` to the new Mac, follow workplace rules and use an approved method and trusted destination. Keep it outside this repo. Follow the [SSH over Tailscale checklist](#ssh-over-tailscale) for SSH. For AWS, check access with `aws sts get-caller-identity --profile NAME`.
 - [ ] Set the Node default with `fnm default lts-latest`. For Ruby, run `mise settings add idiomatic_version_file_enable_tools ruby` and `mise use --global ruby@4.0`. Run the coding-agent CLIs only after reviewing the sign-in and work-account guidance above, then run `make install`.
 - [ ] Sign in to GitHub with `gh auth login` and 1Password; turn on “Integrate with 1Password CLI” in Settings, Developer, then check `op account list`.

@@ -92,6 +92,7 @@ check_certificate() {
 check_certificate "REQUESTS_CA_BUNDLE" "${REQUESTS_CA_BUNDLE:-}"
 check_certificate "NODE_EXTRA_CA_CERTS" "${NODE_EXTRA_CA_CERTS:-}"
 check_certificate "CURL_CA_BUNDLE" "${CURL_CA_BUNDLE:-}"
+check_certificate "SSL_CERT_FILE" "${SSL_CERT_FILE:-}"
 
 # Check the signing key and helper configuration without accessing a key store
 # or attempting to sign. Those steps can start agents or require interaction.
