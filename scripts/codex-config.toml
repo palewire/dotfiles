@@ -1,0 +1,14 @@
+# The shared part of ~/.codex/config.toml. ./install.sh copies this to a new machine
+# and fills in __GATEWAY_URL__ from the CODEX_BASE_URL line in ~/.zshrc.local.
+# Codex adds its own desktop and plugin entries below this later, so the live file
+# is copied, not linked, and an existing one is never replaced.
+model_provider = "tr"
+model = "gpt-6.1-terra"
+model_reasoning_effort = "medium"
+approvals_reviewer = "auto_review"
+
+[model_providers.tr]
+name = "TR AI Gateway"
+base_url = "__GATEWAY_URL__"
+env_key = "TR_GATEWAY_TOKEN"
+wire_api = "responses"
