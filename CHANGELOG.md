@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- On a Mac, `./install.sh` (and `make certs`) builds `~/.company-ca/ca-bundle.pem` from the Mac's trusted roots plus the Zscaler and Thomson Reuters certificates that company IT installs in the system keychain. `.zshrc` points `NODE_EXTRA_CA_CERTS`, `REQUESTS_CA_BUNDLE` and `SSL_CERT_FILE` at it, so Node and Python tools work behind the company's web proxy. It does nothing on Ubuntu or on a Mac without those certificates, and `make doctor` now also checks `SSL_CERT_FILE`.
 - `./install.sh` (and so `make bootstrap`) now creates `~/.codex/config.toml` from the shared settings in `scripts/codex-config.toml` and a private `CODEX_BASE_URL` line in `~/.zshrc.local`. An existing Codex config is never replaced, and the gateway address stays out of the repo.
 
 ### Fixed

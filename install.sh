@@ -261,6 +261,9 @@ setup_codex_config() {
 }
 setup_codex_config
 
+# Company certificate bundle for Node, Python and similar tools (Mac only).
+if $dry_run; then "$repo/scripts/company-certs.sh" --dry-run; else "$repo/scripts/company-certs.sh"; fi
+
 # Share each skill with the other agents, one folder at a time so Codex keeps its own skills.
 for skill in "$repo"/.claude/skills/*/; do
   name="$(basename "$skill")"

@@ -77,6 +77,8 @@ fi
 # Simulate tracked test files in a separate repository and dry-run the installer.
 mkdir -p "$scratch/install-repo/tests" "$scratch/install-repo/.claude" "$scratch/home"
 cp "$repo_root/install.sh" "$scratch/install-repo/install.sh"
+mkdir -p "$scratch/install-repo/scripts"
+cp "$repo_root/scripts/company-certs.sh" "$scratch/install-repo/scripts/company-certs.sh"
 cp "$repo_root/.claude/settings.json" "$scratch/install-repo/.claude/settings.json"
 printf 'sample\n' > "$scratch/install-repo/tests/sample.sh"
 printf 'sample\n' > "$scratch/install-repo/.zshrc"
