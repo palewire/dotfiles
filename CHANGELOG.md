@@ -6,18 +6,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-08
+
 ### Added
 
-- On a Mac, `./install.sh` (and `make certs`) builds `~/.company-ca/ca-bundle.pem` from the Mac's trusted roots plus the Zscaler and Thomson Reuters certificates that company IT installs in the system keychain. `.zshrc` points `NODE_EXTRA_CA_CERTS`, `REQUESTS_CA_BUNDLE` and `SSL_CERT_FILE` at it, so Node and Python tools work behind the company's web proxy. It does nothing on Ubuntu or on a Mac without those certificates, and `make doctor` now also checks `SSL_CERT_FILE`.
-- `./install.sh` (and so `make bootstrap`) now creates `~/.codex/config.toml` from the shared settings in `scripts/codex-config.toml` and a private `CODEX_BASE_URL` line in `~/.zshrc.local`. An existing Codex config is never replaced, and the gateway address stays out of the repo.
+- On a Mac, `./install.sh` (and `make certs`) builds `~/.company-ca/ca-bundle.pem` from the Mac's trusted roots plus the Zscaler and Thomson Reuters certificates that company IT installs in the system keychain. `.zshrc` points `NODE_EXTRA_CA_CERTS`, `REQUESTS_CA_BUNDLE` and `SSL_CERT_FILE` at it, so Node and Python tools work behind the company's web proxy. It does nothing on Ubuntu or on a Mac without those certificates, and `make doctor` now also checks `SSL_CERT_FILE` ([#91]).
+- `./install.sh` (and so `make bootstrap`) now creates `~/.codex/config.toml` from the shared settings in `scripts/codex-config.toml` and a private `CODEX_BASE_URL` line in `~/.zshrc.local`. An existing Codex config is never replaced, and the gateway address stays out of the repo ([#89]).
+
+### Changed
+
+- The company gateway token now has one name everywhere: `TR_GATEWAY_TOKEN`. The README's Claude Code example used `TR_AI_GATEWAY_KEY`, which did not match the Codex config or the `make rotate` examples. If your `~/.zshrc.local` uses the old name, rename it there ([#90]).
+- The README now describes one way to set up the company gateway: plain `ANTHROPIC_*` lines (with `ANTHROPIC_AUTH_TOKEN="$TR_GATEWAY_TOKEN"`) plus a guard-only `claude()` function, instead of a function that carried its own copy of the address and token. `make rotate NAME=TR_GATEWAY_TOKEN` now rebuilds `~/.claude/settings.json`, so a rotated token does not leave a stale copy ([#92]).
 
 ### Fixed
 
-- The README now describes one way to set up the company gateway: plain `ANTHROPIC_*` lines (with `ANTHROPIC_AUTH_TOKEN="$TR_GATEWAY_TOKEN"`) plus a guard-only `claude()` function, instead of a function that carried its own copy of the address and token. `make rotate NAME=TR_GATEWAY_TOKEN` now rebuilds `~/.claude/settings.json`, so a rotated token does not leave a stale copy.
-- Removed a `Write(...)` permission rule for `~/.claude/settings.json` that Claude Code ignored and warned about on every start. The `Edit(...)` rule already covers it.
-- The company gateway token now has one name everywhere: `TR_GATEWAY_TOKEN`. The README's Claude Code wrapper example used `TR_AI_GATEWAY_KEY`, which did not match the Codex config or the `make rotate` examples. If your `~/.zshrc.local` uses the old name, rename it there.
-
-- Vim no longer complains that it cannot find the seoul256 color scheme on a new machine. `./install.sh` now downloads vim-plug and installs the vim plugins listed in `.vim/vimrc`, and vim starts quietly if a plugin is missing.
+- Vim no longer complains that it cannot find the seoul256 color scheme on a new machine. `./install.sh` now downloads vim-plug and installs the vim plugins listed in `.vim/vimrc`, and vim starts quietly if a plugin is missing ([#88]).
+- Removed a `Write(...)` permission rule for `~/.claude/settings.json` that Claude Code ignored and warned about on every start. The `Edit(...)` rule already covers it ([#92]).
 
 ## [3.1.1] - 2026-12-08
 
@@ -172,7 +176,8 @@ First numbered release.
 - Keep all private values in one untracked file, `~/.zshrc.local`, and manage
   them with `secrets.sh` ([#6]).
 
-[Unreleased]: https://github.com/palewire/dotfiles/compare/3.1.1...HEAD
+[Unreleased]: https://github.com/palewire/dotfiles/compare/3.2.0...HEAD
+[3.2.0]: https://github.com/palewire/dotfiles/compare/3.1.1...3.2.0
 [3.1.1]: https://github.com/palewire/dotfiles/compare/3.1.0...3.1.1
 [3.1.0]: https://github.com/palewire/dotfiles/compare/3.0.0...3.1.0
 [3.0.0]: https://github.com/palewire/dotfiles/compare/2.0.0...3.0.0
@@ -201,3 +206,8 @@ First numbered release.
 [#81]: https://github.com/palewire/dotfiles/issues/81
 [#85]: https://github.com/palewire/dotfiles/pull/85
 [#86]: https://github.com/palewire/dotfiles/pull/86
+[#88]: https://github.com/palewire/dotfiles/pull/88
+[#89]: https://github.com/palewire/dotfiles/pull/89
+[#90]: https://github.com/palewire/dotfiles/pull/90
+[#91]: https://github.com/palewire/dotfiles/pull/91
+[#92]: https://github.com/palewire/dotfiles/pull/92
