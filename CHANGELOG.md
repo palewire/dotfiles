@@ -6,7 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- `make bootstrap` now numbers its steps, shows each Homebrew download and install, and asks for your administrator password once at the start instead of mid-install.
+
 ### Fixed
+
+- Setup no longer fails on the removed `wkhtmltopdf` cask, and skips Google Chrome when it is already in `/Applications`, as on many work computers.
 
 - Setup on a new Mac no longer fails with "Insufficient permissions to install Homebrew". It now asks for your administrator password before running the Homebrew installer.
 

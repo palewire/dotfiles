@@ -22,7 +22,9 @@ cask "chatgpt"
 cask "obsidian"
 cask "tailscale-app"
 cask "firefox"
-cask "google-chrome"
+# Skip Chrome when it is already in /Applications (for example on a work computer), because
+# Homebrew refuses to overwrite an app it did not install.
+cask "google-chrome" unless File.exist?("/Applications/Google Chrome.app")
 cask "gcloud-cli"
 cask "font-ibm-plex-mono"
 cask "caffeine"
@@ -35,7 +37,6 @@ cask "audacity"
 cask "kdenlive"
 cask "libreoffice"
 cask "jupyterlab-app"
-cask "wkhtmltopdf"
 cask "android-platform-tools"
 cask "balenaetcher"
 cask "raspberry-pi-imager"

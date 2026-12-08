@@ -20,7 +20,8 @@ for arg in "$@"; do
 done
 if ! $dry_run; then "$repo/scripts/check-worktree.sh"; fi
 
-step() { echo; echo "==> $*"; }
+step_number=0
+step() { step_number=$((step_number + 1)); echo; echo "==> Step $step_number of $step_total: $*"; }
 run() { if $dry_run; then echo "  would run: $*"; else "$@"; fi; }
 
 case "$(uname -s)" in
@@ -28,6 +29,15 @@ case "$(uname -s)" in
   Linux) os=linux ;;
   *) echo "Only macOS and Ubuntu are supported." >&2; exit 1 ;;
 esac
+if [[ $os == mac ]]; then step_total=9; else step_total=10; fi
+
+# Several steps need administrator access. Ask for the password once now and keep it
+# unlocked, so a prompt does not pop up in the middle of a long install and look like a hang.
+if ! $dry_run; then
+  echo "Setup needs administrator access. Enter your password if asked. Your account must be an administrator."
+  sudo -v || { echo "Could not get administrator access. Use an admin account, then rerun make bootstrap." >&2; exit 1; }
+  ( while kill -0 "$$" 2>/dev/null; do sudo -n true; sleep 50; done ) >/dev/null 2>&1 &
+fi
 
 step "Basic packages"
 if [[ $os == mac ]]; then
@@ -57,12 +67,6 @@ if [[ -n $brew_bin ]]; then echo "Already installed at $brew_bin"
 else
   if $dry_run; then echo "  would run: the official Homebrew installer (https://brew.sh)"
   else
-    # The installer runs without prompts, so it can only use sudo if it is already unlocked.
-    # Ask for the password once here. Your account must be a Mac administrator.
-    if ! sudo -n true 2>/dev/null; then
-      echo "Homebrew needs administrator access. Enter your password to continue."
-      sudo -v || { echo "Could not get administrator access. Use an admin account, then rerun make bootstrap." >&2; exit 1; }
-    fi
     NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
     for b in /opt/homebrew/bin/brew /usr/local/bin/brew /home/linuxbrew/.linuxbrew/bin/brew; do
       [[ -x $b ]] && { brew_bin=$b; break; }
@@ -78,7 +82,7 @@ else run env RUNZSH=no CHSH=no KEEP_ZSHRC=yes sh -c "$(curl -fsSL https://raw.gi
 
 step "Tools from the Brewfile"
 if [[ -n $brew_bin ]]; then
-  run brew bundle --file="$repo/Brewfile"
+  run brew bundle --verbose --file="$repo/Brewfile"
 else echo "Homebrew not available (dry run), skipping."; fi
 
 step "Coding-agent CLIs"
@@ -95,7 +99,7 @@ apps_failed=false
 if [[ $os == mac ]]; then
   step "Mac apps from the Brewfile"
   if [[ -n $brew_bin ]]; then
-    if ! run brew bundle --file="$repo/Brewfile.mac"; then
+    if ! run brew bundle --verbose --file="$repo/Brewfile.mac"; then
       apps_failed=true
       echo "Mac app installation failed. Check Homebrew's errors for existing apps or permission problems, resolve them, then rerun make bootstrap." >&2
     fi
