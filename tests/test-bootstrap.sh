@@ -36,7 +36,14 @@ EOF
 for command in xcode-select dpkg; do
   printf '#!/bin/sh\nexit 0\n' > "$scratch/bin/$command"
 done
-for command in sudo apt apt-get snap curl; do
+# sudo -v and sudo -n true are the unlock in bootstrap.sh; any other use is blocked.
+cat > "$scratch/bin/sudo" <<'EOF'
+#!/bin/sh
+case "$*" in "-v"|"-n true") exit 0 ;; esac
+printf 'blocked sudo\n' >> "$TEST_CALLS"
+exit 97
+EOF
+for command in apt apt-get snap curl; do
   cat > "$scratch/bin/$command" <<'EOF'
 #!/bin/sh
 name=${0##*/}
@@ -89,11 +96,11 @@ if TEST_FAIL_APPS=1 "$scratch/fixture/bootstrap.sh" >"$scratch/out" 2>&1; then
 fi
 cat > "$scratch/expected" <<EOF
 check-worktree
-brew bundle --file=$scratch/fixture/Brewfile
+brew bundle --verbose --file=$scratch/fixture/Brewfile
 agent-cli install
 deployment-tools
 install
-brew bundle --file=$scratch/fixture/Brewfile.mac
+brew bundle --verbose --file=$scratch/fixture/Brewfile.mac
 EOF
 assert_calls
 assert_contains "$scratch/out" "Mac app installation failed"
@@ -120,7 +127,7 @@ deployment-tools --dry-run
 install --dry-run
 EOF
 assert_calls
-assert_contains "$scratch/out" "would run: brew bundle --file=$scratch/fixture/Brewfile.mac"
+assert_contains "$scratch/out" "would run: brew bundle --verbose --file=$scratch/fixture/Brewfile.mac"
 python3 - "$scratch/out" <<'PY'
 import sys
 from pathlib import Path
@@ -137,7 +144,7 @@ export TEST_OS=Linux
 TEST_FAIL_APPS=1 "$scratch/fixture/bootstrap.sh" >"$scratch/out" 2>&1 || fail "Ubuntu bootstrap failed"
 cat > "$scratch/expected" <<EOF
 check-worktree
-brew bundle --file=$scratch/fixture/Brewfile
+brew bundle --verbose --file=$scratch/fixture/Brewfile
 agent-cli install
 deployment-tools
 install
@@ -164,7 +171,7 @@ assert_absent "$scratch/out" "Brewfile.mac"
 : > "$TEST_CALLS"
 cat > "$scratch/expected" <<EOF
 check-worktree
-brew bundle --file=$scratch/fixture/Brewfile
+brew bundle --verbose --file=$scratch/fixture/Brewfile
 agent-cli install
 deployment-tools
 install
