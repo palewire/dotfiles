@@ -225,7 +225,10 @@ install_vim_plugins() {
   fi
   if [[ -d "$HOME/.vim/autoload/seoul256.vim" ]]; then echo "already there: vim plugins"; return; fi
   if [[ ! -f $plug ]]; then
-    run curl -fsSLo "$plug" --create-dirs https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim
+    run curl -fsSLo "$plug" --create-dirs https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim || {
+      echo "note: could not download vim-plug, so the vim plugins were skipped. Rerun ./install.sh when online." >&2
+      return
+    }
   fi
   if $dry_run; then echo "would install: vim plugins"
   elif vim -es -u "$HOME/.vim/vimrc" -i NONE -c 'PlugInstall --sync' -c 'qa!' </dev/null >/dev/null 2>&1 \
