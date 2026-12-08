@@ -12,6 +12,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- The company gateway token now has one name everywhere: `TR_GATEWAY_TOKEN`. The README's Claude Code wrapper example used `TR_AI_GATEWAY_KEY`, which did not match the Codex config or the `make rotate` examples. If your `~/.zshrc.local` uses the old name, rename it there.
+
 - Vim no longer complains that it cannot find the seoul256 color scheme on a new machine. `./install.sh` now downloads vim-plug and installs the vim plugins listed in `.vim/vimrc`, and vim starts quietly if a plugin is missing.
 
 ## [3.1.1] - 2026-12-08

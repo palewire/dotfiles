@@ -181,14 +181,14 @@ The shared Git config provides `git ap` for interactive patch staging, shows the
 **`~/.zshrc.local`** holds the company AI gateway for Claude Code and its token (see "Private values" below). Add a `claude()` function that refuses to start without the token and passes the gateway address to the real program. Replace the example address in your private file with the address from your company’s instructions:
 
 ```zsh
-export TR_AI_GATEWAY_KEY=...   # the token
+export TR_GATEWAY_TOKEN=...   # the token
 claude() {
-  if [[ -z "${TR_AI_GATEWAY_KEY:-}" ]]; then
-    print -u2 -- "TR_AI_GATEWAY_KEY is not set; refusing to start Claude Code."
+  if [[ -z "${TR_GATEWAY_TOKEN:-}" ]]; then
+    print -u2 -- "TR_GATEWAY_TOKEN is not set; refusing to start Claude Code."
     return 1
   fi
   ANTHROPIC_BASE_URL="https://your-gateway.example.com" \
-  ANTHROPIC_AUTH_TOKEN="$TR_AI_GATEWAY_KEY" \
+  ANTHROPIC_AUTH_TOKEN="$TR_GATEWAY_TOKEN" \
     command "$HOME/.local/bin/claude" "$@"
 }
 ```
