@@ -16,7 +16,19 @@ cat > "$scratch/bin/curl" <<'STUB'
 printf '%s' "${TEST_CURL_OUT:-}"
 exit "${TEST_CURL_RC:-0}"
 STUB
-chmod +x "$scratch/bin/curl"
+# dig stand-in: the Zscaler resolver (100.64.x) answers with a private address, others with nothing.
+cat > "$scratch/bin/dig" <<'STUB'
+#!/bin/sh
+case "$*" in
+  *@100.64.*) printf 'host.example.\t300\tIN\tA\t100.64.1.1\n' ;;
+  *@10.9.*) echo ";; communications error: timed out; no servers could be reached" ;;
+esac
+STUB
+cat > "$scratch/bin/scutil" <<'STUB'
+#!/bin/sh
+printf '  nameserver[0] : 100.64.0.1\n  nameserver[0] : 192.168.0.1\n  nameserver[0] : 10.9.8.7\n'
+STUB
+chmod +x "$scratch/bin/curl" "$scratch/bin/dig" "$scratch/bin/scutil"
 export PATH="$scratch/bin:$PATH"
 
 # 1. No private file: says what to add and fails.
@@ -38,6 +50,12 @@ grep -q "ZPA" "$scratch/out" || fail "ZPA hint missing"
 # 4. Certificate not trusted (curl exit 60): points at make certs.
 if TEST_CURL_OUT=" 000" TEST_CURL_RC=60 "$script" >"$scratch/out" 2>&1; then fail "passed on a certificate error"; fi
 grep -q "make certs" "$scratch/out" || fail "certificate hint missing"
+
+# 4b. The lookup report tells the DNS servers apart.
+TEST_CURL_OUT=" 000" TEST_CURL_RC=6 "$script" >"$scratch/out" 2>&1 || true
+grep -q "Zscaler resolver .* Zscaler private tunnel" "$scratch/out" || fail "Zscaler resolver answer not reported"
+grep -q "network resolver (192.168.x.x) .* no address" "$scratch/out" || fail "empty answer not reported"
+grep -q "network resolver (10.9.x.x) .* no reply" "$scratch/out" || fail "unreachable DNS server not reported"
 
 # 5. The address is never printed.
 for rc in 0 6 60; do
