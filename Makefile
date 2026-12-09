@@ -1,4 +1,4 @@
-.PHONY: help bootstrap install update dry-run pull-settings brew desktop-apps keys capture-keys deployment-tools certs doctor test test-terminal-real lint scan-history secrets rotate
+.PHONY: help bootstrap install update dry-run pull-settings brew desktop-apps keys capture-keys deployment-tools certs gateway-check doctor test test-terminal-real lint scan-history secrets rotate
 
 help: ## Show this list
 	@rg -N '^[a-z-]+:.*##' $(MAKEFILE_LIST) 2>/dev/null || grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST)
@@ -47,6 +47,9 @@ deployment-tools: ## Install or update Cloudflare and Vercel CLIs
 
 certs: ## Rebuild the company certificate bundle (Mac only)
 	./scripts/company-certs.sh
+
+gateway-check: ## Check that the company AI gateway is reachable and say why not
+	./scripts/gateway-check.sh
 
 doctor: ## Check setup without changing it or showing private values
 	@./doctor.sh

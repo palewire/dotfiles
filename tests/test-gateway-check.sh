@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Checks scripts/gateway-check.sh with a stand-in curl and a made-up address.
+# No network call is made and no real private file is read.
+set -euo pipefail
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+scratch="$(mktemp -d)"
+trap 'rm -rf "$scratch"' EXIT
+export HOME="$scratch/home"
+mkdir -p "$HOME" "$scratch/bin"
+fail() { echo "FAIL: $*" >&2; exit 1; }
+script="$repo/scripts/gateway-check.sh"
+
+# curl stand-in: prints what TEST_CURL_OUT says and exits with TEST_CURL_RC.
+cat > "$scratch/bin/curl" <<'STUB'
+#!/bin/sh
+printf '%s' "${TEST_CURL_OUT:-}"
+exit "${TEST_CURL_RC:-0}"
+STUB
+chmod +x "$scratch/bin/curl"
+export PATH="$scratch/bin:$PATH"
+
+# 1. No private file: says what to add and fails.
+if "$script" >"$scratch/out" 2>&1; then fail "passed without an address"; fi
+grep -q "NOT CONFIGURED" "$scratch/out" || fail "missing the not-configured message"
+
+printf "ANTHROPIC_BASE_URL='https://synthetic-gateway.invalid/v1'\n" > "$HOME/.zshrc.local"
+
+# 2. Reachable over Zscaler's private tunnel range.
+TEST_CURL_OUT="100.64.1.1 200" "$script" >"$scratch/out" 2>&1 || fail "reachable case failed"
+grep -q "OK" "$scratch/out" || fail "OK verdict missing"
+grep -q "Zscaler private tunnel" "$scratch/out" || fail "tunnel address not recognized"
+
+# 3. Name not found (curl exit 6): points at DNS and ZPA.
+if TEST_CURL_OUT=" 000" TEST_CURL_RC=6 "$script" >"$scratch/out" 2>&1; then fail "passed when the name was not found"; fi
+grep -q "name could not be found" "$scratch/out" || fail "name-not-found message missing"
+grep -q "ZPA" "$scratch/out" || fail "ZPA hint missing"
+
+# 4. Certificate not trusted (curl exit 60): points at make certs.
+if TEST_CURL_OUT=" 000" TEST_CURL_RC=60 "$script" >"$scratch/out" 2>&1; then fail "passed on a certificate error"; fi
+grep -q "make certs" "$scratch/out" || fail "certificate hint missing"
+
+# 5. The address is never printed.
+for rc in 0 6 60; do
+  TEST_CURL_OUT="10.1.2.3 200" TEST_CURL_RC=$rc "$script" >"$scratch/out" 2>&1 || true
+  if grep -q "synthetic-gateway" "$scratch/out"; then fail "the address was printed"; fi
+done
+echo "Gateway check tests passed."
