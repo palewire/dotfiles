@@ -57,6 +57,8 @@ echo "$verdict"
 # Ask each DNS server this computer uses for the gateway's address, and say what kind of answer
 # each gives. This shows which path can find the name, for example Zscaler's private resolver
 # answering when the home router's resolver cannot. Names and full addresses are not printed.
+zscaler_found=false   # Zscaler's resolver answered with a private-tunnel address
+tailscale_empty=false # Tailscale's resolver answered with no address (or none at all)
 dns_report() {
   command -v dig >/dev/null 2>&1 || return 0
   local host servers ns label ans reply result
@@ -82,9 +84,20 @@ dns_report() {
       result="$(classify_ip "${ans:-}" | sed 's/^none$/no address/')"
     fi
     printf '    %-34s -> %s\n' "$label" "$result"
+    case $label in
+      "Zscaler resolver") [[ $result == "Zscaler private tunnel (ZPA)" ]] && zscaler_found=true ;;
+      "Tailscale resolver") [[ $result != "Zscaler private tunnel (ZPA)" && $result != "a public address" ]] && tailscale_empty=true ;;
+    esac
   done
 }
 dns_report
+# Zscaler can find the gateway but Tailscale's DNS is asked first and says "no address". macOS
+# takes that as the final answer and never asks Zscaler. This is the usual cause away from the office.
+if [[ $rc -eq 6 ]] && $zscaler_found && $tailscale_empty; then
+  echo "  FIX: Zscaler can find the gateway, but Tailscale's DNS answers first with no address."
+  echo "       Run: tailscale set --accept-dns=false    (undo with: tailscale set --accept-dns=true)"
+  echo "       Turning it off means this computer no longer looks up other Tailscale devices by name."
+fi
 
 # Zscaler's log stamps lines in UTC even though each says "(-0500)". Turn "YYYY-MM-DD HH:MM:SS"
 # from the log into the local time of day, so it matches the clock on the wall.
