@@ -14,6 +14,8 @@ make bootstrap
 
 When it finishes it lists the few things left to do by hand: make zsh your login shell, create `~/.zshrc.local` (see below), sign in with `gh auth login`, choose when to sign in to the coding-agent CLIs and desktop apps, and import your GPG key. Setup does not start apps, sign in, join a Tailscale network, or copy app profiles for you.
 
+Run `make gateway-check` to test the company AI gateway on its own. It reads the address from `~/.zshrc.local` (and never prints it), asks the address for its front page without sending any sign-in, and prints one verdict line. If it fails it says why, for example that the gateway's name cannot be found. That name usually exists only on company DNS or inside Zscaler's private tunnel (ZPA), so away from the office the usual fix is to open Zscaler, finish any "Reauthenticate" sign-in, and wait a few minutes after waking the computer. On a Mac it also shows what Zscaler last logged for its ZIA and ZPA paths.
+
 Run `make doctor` for a read-only, local check of representative tools, Git signing, sign-in information and custom certificate settings. It does not show private values, sign in, contact services, or check every tool. `FAIL` means a checked tool or setting is broken or missing and makes the command exit unsuccessfully. `NOT CONFIGURED` means a checked setting was not found; `NOT VERIFIED` means it could not be confirmed without further checks. Neither proves a sign-in, signing key or certificate works. A custom certificate is optional; the check does not inspect system trust.
 
 ## Keeping up to date

@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- `make gateway-check` tests whether the company AI gateway is reachable and says why if it is not, for example that its name cannot be found away from the office because Zscaler's private tunnel (ZPA) is not connected. It never prints the gateway address, and on a Mac it shows Zscaler's last logged ZIA and ZPA health.
 ## [3.2.0] - 2026-12-08
 
 ### Added
