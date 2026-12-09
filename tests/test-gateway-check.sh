@@ -26,7 +26,7 @@ esac
 STUB
 cat > "$scratch/bin/scutil" <<'STUB'
 #!/bin/sh
-printf '  nameserver[0] : 100.64.0.1\n  nameserver[0] : 192.168.0.1\n  nameserver[0] : 10.9.8.7\n'
+printf '  nameserver[0] : 100.64.0.1\n  nameserver[0] : 100.100.100.100\n  nameserver[0] : 192.168.0.1\n  nameserver[0] : 10.9.8.7\n'
 STUB
 chmod +x "$scratch/bin/curl" "$scratch/bin/dig" "$scratch/bin/scutil"
 export PATH="$scratch/bin:$PATH"
@@ -56,6 +56,12 @@ TEST_CURL_OUT=" 000" TEST_CURL_RC=6 "$script" >"$scratch/out" 2>&1 || true
 grep -q "Zscaler resolver .* Zscaler private tunnel" "$scratch/out" || fail "Zscaler resolver answer not reported"
 grep -q "network resolver (192.168.x.x) .* no address" "$scratch/out" || fail "empty answer not reported"
 grep -q "network resolver (10.9.x.x) .* no reply" "$scratch/out" || fail "unreachable DNS server not reported"
+
+# 4c. Zscaler finds the name, Tailscale's DNS says nothing, and the lookup failed: print the fix.
+grep -q "tailscale set --accept-dns=false" "$scratch/out" || fail "Tailscale fix not suggested"
+# ...but not when the gateway was reachable.
+TEST_CURL_OUT="100.64.1.1 200" "$script" >"$scratch/out" 2>&1 || fail "reachable case failed"
+if grep -q "accept-dns" "$scratch/out"; then fail "Tailscale fix suggested although the gateway answered"; fi
 
 # 5. The address is never printed.
 for rc in 0 6 60; do

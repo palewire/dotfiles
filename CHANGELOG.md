@@ -8,6 +8,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- `make gateway-check` now spots the usual cause of a lost gateway away from the office: Zscaler's resolver can find the name, but Tailscale's DNS is asked first and answers "no address", so macOS never asks Zscaler. It prints the fix (`tailscale set --accept-dns=false`, and how to undo it), and the README explains why it happens.
+### Added
+
 - `make gateway-check` now asks each DNS server the computer uses for the gateway's address and says what each one answers: Zscaler's private tunnel, a public address, no address, or no reply. This shows which path can find the gateway when you are away from the office. It does not print the name or full addresses.
 ### Fixed
 
