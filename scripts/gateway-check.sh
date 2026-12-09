@@ -54,6 +54,14 @@ esac
 echo "$verdict"
 [[ -z $hint ]] || echo "  $hint"
 
+# Zscaler's log stamps lines in UTC even though each says "(-0500)". Turn "YYYY-MM-DD HH:MM:SS"
+# from the log into the local time of day, so it matches the clock on the wall.
+log_time_to_local() {
+  local epoch
+  epoch="$(date -j -u -f '%Y-%m-%d %H:%M:%S' "$1" +%s 2>/dev/null)" || { echo "$1 UTC"; return; }
+  date -r "$epoch" '+%H:%M:%S'
+}
+
 # Zscaler's own view of itself (Mac only): what it last logged about its two paths.
 if [[ "$(uname -s)" == Darwin ]]; then
   log=""
@@ -67,13 +75,15 @@ if [[ "$(uname -s)" == Darwin ]]; then
       line="$(grep -a "sendKeepAlive: $path Enabled" "$log" 2>/dev/null | tail -1)"
       if [[ -n $line ]]; then
         health="$(sed -E 's/.*Health: ([0-9]+).*/\1/' <<<"$line")"
-        when="$(sed -E 's/^[0-9-]+ ([0-9:]{8}).*/\1/' <<<"$line")"
+        when="$(log_time_to_local "$(sed -E 's/^([0-9-]+ [0-9:]{8}).*/\1/' <<<"$line")")"
         if [[ $health == 1 ]]; then state="healthy"; else state="NOT healthy"; fi
         echo "  Zscaler $path: $state (last logged at $when)"
       fi
     done
     prompt="$(grep -a 'ZPA_REAUTH' "$log" 2>/dev/null | tail -1 | sed -E 's/^([0-9-]+ [0-9:]{8}).*/\1/')"
-    [[ -z $prompt ]] || echo "  Last 'Reauthenticate' prompt from Zscaler: $prompt"
+    if [[ -n $prompt ]]; then
+      echo "  Last 'Reauthenticate' prompt from Zscaler: ${prompt% *} $(log_time_to_local "$prompt")"
+    fi
   fi
 fi
 [[ $rc -eq 0 ]]

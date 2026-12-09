@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `make gateway-check` now shows Zscaler's log times in your local time. The log stamps lines in UTC even though each says `(-0500)`, so the times it printed were five hours ahead of the clock on a New York Mac.
 ### Added
 
 - `make gateway-check` tests whether the company AI gateway is reachable and says why if it is not, for example that its name cannot be found away from the office because Zscaler's private tunnel (ZPA) is not connected. It never prints the gateway address, and on a Mac it shows Zscaler's last logged ZIA and ZPA health.
