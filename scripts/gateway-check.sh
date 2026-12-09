@@ -54,6 +54,38 @@ esac
 echo "$verdict"
 [[ -z $hint ]] || echo "  $hint"
 
+# Ask each DNS server this computer uses for the gateway's address, and say what kind of answer
+# each gives. This shows which path can find the name, for example Zscaler's private resolver
+# answering when the home router's resolver cannot. Names and full addresses are not printed.
+dns_report() {
+  command -v dig >/dev/null 2>&1 || return 0
+  local host servers ns label ans reply result
+  host="$(sed -E 's#^[a-z]+://([^/:]+).*#\1#' <<<"$url")"
+  if command -v scutil >/dev/null 2>&1; then
+    servers="$(scutil --dns | awk '/nameserver\[0\]/ {print $3}' | awk '!seen[$0]++')"
+  else
+    servers="$(awk '/^nameserver/ {print $2}' /etc/resolv.conf 2>/dev/null)"
+  fi
+  echo "  Name lookup, by DNS server:"
+  for ns in $servers; do
+    case $ns in
+      100.64.*) label="Zscaler resolver" ;;
+      100.100.*) label="Tailscale resolver" ;;
+      *:*) continue ;;
+      *) label="network resolver ($(cut -d. -f1-2 <<<"$ns").x.x)" ;;
+    esac
+    reply="$(dig +time=4 +tries=2 @"$ns" "$host" A 2>&1)"
+    if grep -qE 'timed out|no servers could be reached' <<<"$reply"; then
+      result="no reply (could not reach this DNS server)"
+    else
+      ans="$(awk '$4 == "A" {print $5; exit}' <<<"$reply")"
+      result="$(classify_ip "${ans:-}" | sed 's/^none$/no address/')"
+    fi
+    printf '    %-34s -> %s\n' "$label" "$result"
+  done
+}
+dns_report
+
 # Zscaler's log stamps lines in UTC even though each says "(-0500)". Turn "YYYY-MM-DD HH:MM:SS"
 # from the log into the local time of day, so it matches the clock on the wall.
 log_time_to_local() {

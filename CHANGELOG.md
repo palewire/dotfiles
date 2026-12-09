@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- `make gateway-check` now asks each DNS server the computer uses for the gateway's address and says what each one answers: Zscaler's private tunnel, a public address, no address, or no reply. This shows which path can find the gateway when you are away from the office. It does not print the name or full addresses.
 ### Fixed
 
 - `make gateway-check` now shows Zscaler's log times in your local time. The log stamps lines in UTC even though each says `(-0500)`, so the times it printed were five hours ahead of the clock on a New York Mac.
