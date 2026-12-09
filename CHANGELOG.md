@@ -6,18 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [3.3.0] - 2026-12-09
+
 ### Added
 
-- `make gateway-check` now spots the usual cause of a lost gateway away from the office: Zscaler's resolver can find the name, but Tailscale's DNS is asked first and answers "no address", so macOS never asks Zscaler. It prints the fix (`tailscale set --accept-dns=false`, and how to undo it), and the README explains why it happens.
-### Added
+- `make gateway-check` tests whether the company AI gateway is reachable and says why if it is not, for example that its name cannot be found away from the office because Zscaler's private tunnel (ZPA) is not connected. It never prints the gateway address ([#94]).
+- The check asks each DNS server the computer uses for the gateway's address and says what each one answers: Zscaler's private tunnel, a public address, no address, or no reply. On a Mac it shows whether Zscaler is running, its last logged ZIA and ZPA health, and the last "Reauthenticate" prompt, in local time (Zscaler's log stamps lines in UTC even though each says `(-0500)`) ([#95]).
+- The check spots the usual cause of a lost gateway away from the office: Zscaler's resolver can find the name, but Tailscale's DNS is asked first and answers "no address", so macOS never asks Zscaler. It prints the fix (`tailscale set --accept-dns=false`, and how to undo it), and the README explains why it happens ([#96]).
 
-- `make gateway-check` now asks each DNS server the computer uses for the gateway's address and says what each one answers: Zscaler's private tunnel, a public address, no address, or no reply. This shows which path can find the gateway when you are away from the office. It does not print the name or full addresses.
-### Fixed
-
-- `make gateway-check` now shows Zscaler's log times in your local time. The log stamps lines in UTC even though each says `(-0500)`, so the times it printed were five hours ahead of the clock on a New York Mac.
-### Added
-
-- `make gateway-check` tests whether the company AI gateway is reachable and says why if it is not, for example that its name cannot be found away from the office because Zscaler's private tunnel (ZPA) is not connected. It never prints the gateway address, and on a Mac it shows Zscaler's last logged ZIA and ZPA health.
 ## [3.2.0] - 2026-12-08
 
 ### Added
@@ -188,7 +184,8 @@ First numbered release.
 - Keep all private values in one untracked file, `~/.zshrc.local`, and manage
   them with `secrets.sh` ([#6]).
 
-[Unreleased]: https://github.com/palewire/dotfiles/compare/3.2.0...HEAD
+[Unreleased]: https://github.com/palewire/dotfiles/compare/3.3.0...HEAD
+[3.3.0]: https://github.com/palewire/dotfiles/compare/3.2.0...3.3.0
 [3.2.0]: https://github.com/palewire/dotfiles/compare/3.1.1...3.2.0
 [3.1.1]: https://github.com/palewire/dotfiles/compare/3.1.0...3.1.1
 [3.1.0]: https://github.com/palewire/dotfiles/compare/3.0.0...3.1.0
@@ -223,3 +220,7 @@ First numbered release.
 [#90]: https://github.com/palewire/dotfiles/pull/90
 [#91]: https://github.com/palewire/dotfiles/pull/91
 [#92]: https://github.com/palewire/dotfiles/pull/92
+[#93]: https://github.com/palewire/dotfiles/pull/93
+[#94]: https://github.com/palewire/dotfiles/pull/94
+[#95]: https://github.com/palewire/dotfiles/pull/95
+[#96]: https://github.com/palewire/dotfiles/pull/96
