@@ -6,7 +6,7 @@
       "complex_modifications": {
         "rules": [
           {
-            "description": "Ghostty: Ctrl+Shift+C and V copy and paste",
+            "description": "Ghostty: Ctrl+V and Ctrl+Shift+C, V paste and copy (plain Ctrl+C still interrupts)",
             "manipulators": [
               {
                 "type": "basic",
@@ -44,6 +44,33 @@
                     "mandatory": [
                       "left_control",
                       "left_shift"
+                    ]
+                  }
+                },
+                "to": [
+                  {
+                    "key_code": "v",
+                    "modifiers": [
+                      "left_command"
+                    ]
+                  }
+                ],
+                "conditions": [
+                  {
+                    "type": "frontmost_application_if",
+                    "bundle_identifiers": [
+                      "^com\\.mitchellh\\.ghostty$"
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "basic",
+                "from": {
+                  "key_code": "v",
+                  "modifiers": {
+                    "mandatory": [
+                      "left_control"
                     ]
                   }
                 },
