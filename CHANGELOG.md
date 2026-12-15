@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [3.4.1] - 2026-12-15
+
 ### Added
 
 - On a Mac, the Delete key in Finder moves the selected files to the Trash, like in Ubuntu's file manager (it was Cmd+Backspace before). In Safari, Chrome, Firefox, Edge, Brave and Arc, F5 reloads the page and Ctrl+F5 or Shift+F5 reload without the cache. ([#101])
@@ -194,7 +196,8 @@ First numbered release.
 - Keep all private values in one untracked file, `~/.zshrc.local`, and manage
   them with `secrets.sh` ([#6]).
 
-[Unreleased]: https://github.com/palewire/dotfiles/compare/3.4.0...HEAD
+[Unreleased]: https://github.com/palewire/dotfiles/compare/3.4.1...HEAD
+[3.4.1]: https://github.com/palewire/dotfiles/compare/3.4.0...3.4.1
 [3.4.0]: https://github.com/palewire/dotfiles/compare/3.3.0...3.4.0
 [3.3.0]: https://github.com/palewire/dotfiles/compare/3.2.0...3.3.0
 [3.2.0]: https://github.com/palewire/dotfiles/compare/3.1.1...3.2.0
