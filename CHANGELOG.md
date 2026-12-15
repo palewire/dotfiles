@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- On a Mac, Ctrl+V pastes in Ghostty (Ctrl+Shift+C and V already copied and pasted). Plain Ctrl+C still stops a running command. ([#103])
+
 ## [3.4.1] - 2026-12-15
 
 ### Added
@@ -240,3 +244,4 @@ First numbered release.
 [#96]: https://github.com/palewire/dotfiles/pull/96
 [#99]: https://github.com/palewire/dotfiles/pull/99
 [#101]: https://github.com/palewire/dotfiles/pull/101
+[#103]: https://github.com/palewire/dotfiles/pull/103
