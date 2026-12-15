@@ -150,7 +150,7 @@ A Mac gets the same feel as the Ubuntu desktop from the free Karabiner-Elements 
 | Key | What it does |
 |---|---|
 | Ctrl+A, B, C, D, F, G, I, L, N, O, P, Q, R, S, T, U, V, W, X, Z, comma, plus, minus, 0 to 9 | Act like Cmd, so Ctrl+Q quits an app and Ctrl+W closes a window or tab. Ctrl+Y is redo |
-| Ctrl+Enter | Acts like Cmd+Enter, to force a send in browsers and chat apps (not in terminals or VS Code) |
+| Ctrl+Enter | Acts like Cmd+Enter, to force a send in browsers and chat apps (not in terminals) |
 | Ctrl+Left, Right, Backspace | Move or delete by whole word |
 | Ctrl+V, Ctrl+Shift+C and V in Ghostty | Paste, copy and paste. Selected text is also copied by itself, and Ctrl+C still stops a running command |
 | Tap Cmd alone | Opens Spotlight |
@@ -170,7 +170,7 @@ A Mac gets the same feel as the Ubuntu desktop from the free Karabiner-Elements 
 | Delete in Finder | Moves the selected files to the Trash |
 | Mouse wheel | Scrolls like Ubuntu (natural scrolling off; the trackpad changes too) |
 
-- The Ctrl remaps are switched off in Ghostty, Terminal, iTerm2 and VS Code, so Ctrl+C keeps meaning "interrupt" there.
+- The Ctrl remaps are switched off in Ghostty, Terminal and iTerm2, so Ctrl+C keeps meaning "interrupt" there.
 - macOS has no Compose key, so Right Option is built from two parts. Karabiner turns Right Option into a spare key, and the keyboard layout `mac/US-Compose.keylayout` (the normal US layout plus about 100 Compose sequences) turns that key into a Compose key. Tap Right Option, let go, then type the sequence one key at a time: `'` then `e` gives é, `-` `-` `-` gives an em dash, `o` `c` gives ©. Because it is a keyboard layout, it works in every app, including terminals and Chrome-based apps such as Claude and Slack. Add the layout once in System Settings > Keyboard > Input Sources > Edit > + > Others > US Compose (log out and back in if it is not listed), then pick it from the input menu. Edit the sequences with the free Ukelele app.
 - `make keys` applies the Karabiner rules and the layout. Whatever was there before is saved in `~/.local/share/dotfiles-mac-keys/`. The first time, open Karabiner-Elements and approve its system permissions in System Settings (Privacy & Security, Input Monitoring) and Login Items.
 - To change a key, change it in Karabiner-Elements, run `make capture-keys`, and commit the result.
