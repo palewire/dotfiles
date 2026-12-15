@@ -150,6 +150,7 @@ A Mac gets the same feel as the Ubuntu desktop from the free Karabiner-Elements 
 | Key | What it does |
 |---|---|
 | Ctrl+A, B, C, D, F, G, I, L, N, O, P, Q, R, S, T, U, V, W, X, Z, comma, plus, minus, 0 to 9 | Act like Cmd, so Ctrl+Q quits an app and Ctrl+W closes a window or tab. Ctrl+Y is redo |
+| Ctrl+Enter | Acts like Cmd+Enter, to force a send in browsers and chat apps (not in terminals or VS Code) |
 | Ctrl+Left, Right, Backspace | Move or delete by whole word |
 | Ctrl+V, Ctrl+Shift+C and V in Ghostty | Paste, copy and paste. Selected text is also copied by itself, and Ctrl+C still stops a running command |
 | Tap Cmd alone | Opens Spotlight |

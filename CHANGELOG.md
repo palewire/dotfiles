@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- On a Mac, Ctrl+Enter acts like Cmd+Enter, to force a send in browsers and chat apps. It is left alone in terminals and VS Code. ([#107])
+
 ## [3.4.3] - 2026-12-15
 
 ### Fixed
@@ -256,3 +260,4 @@ First numbered release.
 [#101]: https://github.com/palewire/dotfiles/pull/101
 [#103]: https://github.com/palewire/dotfiles/pull/103
 [#105]: https://github.com/palewire/dotfiles/pull/105
+[#107]: https://github.com/palewire/dotfiles/pull/107
