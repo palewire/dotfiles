@@ -164,6 +164,7 @@ A Mac gets the same feel as the Ubuntu desktop from the free Karabiner-Elements 
 | Cmd+Up, Cmd+Down | Mission Control and App Exposé (window management belongs to the Cmd key, as on GNOME) |
 | Cmd+Page Up, Page Down | Switch Spaces |
 | Ctrl+Up, Ctrl+Down | Left free for apps. In Teams, Ctrl+Up presses the Up arrow, which edits your last message from an empty message box |
+| Any screenshot | Saved to `~/Pictures/Screenshots` and also copied to the clipboard, so Ctrl+V pastes it (like GNOME). A small launchd job, `com.palewire.screenshot-clipboard`, does the copying |
 | Mouse wheel | Scrolls like Ubuntu (natural scrolling off; the trackpad changes too) |
 
 - The Ctrl remaps are switched off in Ghostty, Terminal, iTerm2 and VS Code, so Ctrl+C keeps meaning "interrupt" there.

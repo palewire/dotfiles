@@ -102,6 +102,32 @@ else
   /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u 2>/dev/null || true
   echo "Window management shortcuts moved to the Cmd key."
 fi
+# Screenshots go to ~/Pictures/Screenshots and are also copied to the clipboard, like
+# GNOME. A launchd job watches that folder and runs mac/copy-latest-screenshot.sh.
+screenshots="$home_dir/Pictures/Screenshots"
+agent_label="com.palewire.screenshot-clipboard"
+agent_dest="$home_dir/Library/LaunchAgents/$agent_label.plist"
+script_dest="$backup_dir/copy-latest-screenshot.sh"
+if $dry_run; then
+  echo "  would save screenshots to $screenshots and copy each one to the clipboard"
+else
+  mkdir -p "$screenshots" "$backup_dir" "$(dirname "$agent_dest")"
+  defaults write com.apple.screencapture location "$screenshots"
+  # No floating thumbnail, so the file is saved (and copied) straight away.
+  defaults write com.apple.screencapture show-thumbnail -bool false
+  killall SystemUIServer 2>/dev/null || true
+  cp "$repo/mac/copy-latest-screenshot.sh" "$script_dest" && chmod +x "$script_dest"
+  sed "s|__HOME__|$home_dir|g" "$repo/mac/$agent_label.plist" > "$agent_dest.new"
+  if [[ ! -f $agent_dest ]] || ! cmp -s "$agent_dest.new" "$agent_dest"; then
+    mv "$agent_dest.new" "$agent_dest"
+    launchctl bootout "gui/$(id -u)/$agent_label" 2>/dev/null || true
+    launchctl bootstrap "gui/$(id -u)" "$agent_dest" ||
+      fail_step "Screenshot clipboard" "launchctl could not load $agent_dest"
+  else
+    rm -f "$agent_dest.new"
+  fi
+  echo "Screenshots are saved to $screenshots and copied to the clipboard."
+fi
 # The mouse wheel scrolls the way it does on Ubuntu (natural scrolling off). macOS shares
 # this one setting with the trackpad.
 if $dry_run; then
