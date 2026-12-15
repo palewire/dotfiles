@@ -257,7 +257,7 @@ setup_codex_config() {
     return
   fi
   mkdir -p "$(dirname "$live")"
-  (umask 077; sed "s|__GATEWAY_URL__|${url//&/\\&}|" "$repo/scripts/codex-config.toml" > "$live")
+  (umask 077; sed -e "s|__GATEWAY_URL__|${url//&/\\&}|" -e "s|__REPO__|${repo//&/\\&}|" "$repo/scripts/codex-config.toml" > "$live")
   echo "built:          .codex/config.toml"
 }
 setup_codex_config
