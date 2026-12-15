@@ -94,7 +94,7 @@
             ]
           },
           {
-            "description": "Ctrl+letters, digits and zoom keys act like Cmd, so Ctrl+Q quits and Ctrl+W closes (not in terminals or VS Code)",
+            "description": "Ctrl+letters, digits and zoom keys act like Cmd, so Ctrl+Q quits and Ctrl+W closes (not in terminals)",
             "manipulators": [
               {
                 "type": "basic",
@@ -123,8 +123,7 @@
                     "bundle_identifiers": [
                       "^com\\.mitchellh\\.ghostty$",
                       "^com\\.apple\\.Terminal$",
-                      "^com\\.googlecode\\.iterm2$",
-                      "^com\\.microsoft\\.VSCode$"
+                      "^com\\.googlecode\\.iterm2$"
                     ]
                   }
                 ]
@@ -156,8 +155,7 @@
                     "bundle_identifiers": [
                       "^com\\.mitchellh\\.ghostty$",
                       "^com\\.apple\\.Terminal$",
-                      "^com\\.googlecode\\.iterm2$",
-                      "^com\\.microsoft\\.VSCode$"
+                      "^com\\.googlecode\\.iterm2$"
                     ]
                   }
                 ]
@@ -189,8 +187,7 @@
                     "bundle_identifiers": [
                       "^com\\.mitchellh\\.ghostty$",
                       "^com\\.apple\\.Terminal$",
-                      "^com\\.googlecode\\.iterm2$",
-                      "^com\\.microsoft\\.VSCode$"
+                      "^com\\.googlecode\\.iterm2$"
                     ]
                   }
                 ]
@@ -222,8 +219,7 @@
                     "bundle_identifiers": [
                       "^com\\.mitchellh\\.ghostty$",
                       "^com\\.apple\\.Terminal$",
-                      "^com\\.googlecode\\.iterm2$",
-                      "^com\\.microsoft\\.VSCode$"
+                      "^com\\.googlecode\\.iterm2$"
                     ]
                   }
                 ]
@@ -255,8 +251,7 @@
                     "bundle_identifiers": [
                       "^com\\.mitchellh\\.ghostty$",
                       "^com\\.apple\\.Terminal$",
-                      "^com\\.googlecode\\.iterm2$",
-                      "^com\\.microsoft\\.VSCode$"
+                      "^com\\.googlecode\\.iterm2$"
                     ]
                   }
                 ]
@@ -288,8 +283,7 @@
                     "bundle_identifiers": [
                       "^com\\.mitchellh\\.ghostty$",
                       "^com\\.apple\\.Terminal$",
-                      "^com\\.googlecode\\.iterm2$",
-                      "^com\\.microsoft\\.VSCode$"
+                      "^com\\.googlecode\\.iterm2$"
                     ]
                   }
                 ]
@@ -321,8 +315,7 @@
                     "bundle_identifiers": [
                       "^com\\.mitchellh\\.ghostty$",
                       "^com\\.apple\\.Terminal$",
-                      "^com\\.googlecode\\.iterm2$",
-                      "^com\\.microsoft\\.VSCode$"
+                      "^com\\.googlecode\\.iterm2$"
                     ]
                   }
                 ]
@@ -354,8 +347,7 @@
                     "bundle_identifiers": [
                       "^com\\.mitchellh\\.ghostty$",
                       "^com\\.apple\\.Terminal$",
-                      "^com\\.googlecode\\.iterm2$",
-                      "^com\\.microsoft\\.VSCode$"
+                      "^com\\.googlecode\\.iterm2$"
                     ]
                   }
                 ]
@@ -387,8 +379,7 @@
                     "bundle_identifiers": [
                       "^com\\.mitchellh\\.ghostty$",
                       "^com\\.apple\\.Terminal$",
-                      "^com\\.googlecode\\.iterm2$",
-                      "^com\\.microsoft\\.VSCode$"
+                      "^com\\.googlecode\\.iterm2$"
                     ]
                   }
                 ]
@@ -420,8 +411,7 @@
                     "bundle_identifiers": [
                       "^com\\.mitchellh\\.ghostty$",
                       "^com\\.apple\\.Terminal$",
-                      "^com\\.googlecode\\.iterm2$",
-                      "^com\\.microsoft\\.VSCode$"
+                      "^com\\.googlecode\\.iterm2$"
                     ]
                   }
                 ]
@@ -453,8 +443,7 @@
                     "bundle_identifiers": [
                       "^com\\.mitchellh\\.ghostty$",
                       "^com\\.apple\\.Terminal$",
-                      "^com\\.googlecode\\.iterm2$",
-                      "^com\\.microsoft\\.VSCode$"
+                      "^com\\.googlecode\\.iterm2$"
                     ]
                   }
                 ]
@@ -486,8 +475,7 @@
                     "bundle_identifiers": [
                       "^com\\.mitchellh\\.ghostty$",
                       "^com\\.apple\\.Terminal$",
-                      "^com\\.googlecode\\.iterm2$",
-                      "^com\\.microsoft\\.VSCode$"
+                      "^com\\.googlecode\\.iterm2$"
                     ]
                   }
                 ]
@@ -519,8 +507,7 @@
                     "bundle_identifiers": [
                       "^com\\.mitchellh\\.ghostty$",
                       "^com\\.apple\\.Terminal$",
-                      "^com\\.googlecode\\.iterm2$",
-                      "^com\\.microsoft\\.VSCode$"
+                      "^com\\.googlecode\\.iterm2$"
                     ]
                   }
                 ]
@@ -552,8 +539,7 @@
                     "bundle_identifiers": [
                       "^com\\.mitchellh\\.ghostty$",
                       "^com\\.apple\\.Terminal$",
-                      "^com\\.googlecode\\.iterm2$",
-                      "^com\\.microsoft\\.VSCode$"
+                      "^com\\.googlecode\\.iterm2$"
                     ]
                   }
                 ]
@@ -583,8 +569,7 @@
                     "bundle_identifiers": [
                       "^com\\.mitchellh\\.ghostty$",
                       "^com\\.apple\\.Terminal$",
-                      "^com\\.googlecode\\.iterm2$",
-                      "^com\\.microsoft\\.VSCode$"
+                      "^com\\.googlecode\\.iterm2$"
                     ]
                   }
                 ]
@@ -616,8 +601,7 @@
                     "bundle_identifiers": [
                       "^com\\.mitchellh\\.ghostty$",
                       "^com\\.apple\\.Terminal$",
-                      "^com\\.googlecode\\.iterm2$",
-                      "^com\\.microsoft\\.VSCode$"
+                      "^com\\.googlecode\\.iterm2$"
                     ]
                   }
                 ]
@@ -649,8 +633,7 @@
                     "bundle_identifiers": [
                       "^com\\.mitchellh\\.ghostty$",
                       "^com\\.apple\\.Terminal$",
-                      "^com\\.googlecode\\.iterm2$",
-                      "^com\\.microsoft\\.VSCode$"
+                      "^com\\.googlecode\\.iterm2$"
                     ]
                   }
                 ]
@@ -682,8 +665,7 @@
                     "bundle_identifiers": [
                       "^com\\.mitchellh\\.ghostty$",
                       "^com\\.apple\\.Terminal$",
-                      "^com\\.googlecode\\.iterm2$",
-                      "^com\\.microsoft\\.VSCode$"
+                      "^com\\.googlecode\\.iterm2$"
                     ]
                   }
                 ]
@@ -715,8 +697,7 @@
                     "bundle_identifiers": [
                       "^com\\.mitchellh\\.ghostty$",
                       "^com\\.apple\\.Terminal$",
-                      "^com\\.googlecode\\.iterm2$",
-                      "^com\\.microsoft\\.VSCode$"
+                      "^com\\.googlecode\\.iterm2$"
                     ]
                   }
                 ]
@@ -748,8 +729,7 @@
                     "bundle_identifiers": [
                       "^com\\.mitchellh\\.ghostty$",
                       "^com\\.apple\\.Terminal$",
-                      "^com\\.googlecode\\.iterm2$",
-                      "^com\\.microsoft\\.VSCode$"
+                      "^com\\.googlecode\\.iterm2$"
                     ]
                   }
                 ]
@@ -781,8 +761,7 @@
                     "bundle_identifiers": [
                       "^com\\.mitchellh\\.ghostty$",
                       "^com\\.apple\\.Terminal$",
-                      "^com\\.googlecode\\.iterm2$",
-                      "^com\\.microsoft\\.VSCode$"
+                      "^com\\.googlecode\\.iterm2$"
                     ]
                   }
                 ]
@@ -814,8 +793,7 @@
                     "bundle_identifiers": [
                       "^com\\.mitchellh\\.ghostty$",
                       "^com\\.apple\\.Terminal$",
-                      "^com\\.googlecode\\.iterm2$",
-                      "^com\\.microsoft\\.VSCode$"
+                      "^com\\.googlecode\\.iterm2$"
                     ]
                   }
                 ]
@@ -847,8 +825,7 @@
                     "bundle_identifiers": [
                       "^com\\.mitchellh\\.ghostty$",
                       "^com\\.apple\\.Terminal$",
-                      "^com\\.googlecode\\.iterm2$",
-                      "^com\\.microsoft\\.VSCode$"
+                      "^com\\.googlecode\\.iterm2$"
                     ]
                   }
                 ]
@@ -880,8 +857,7 @@
                     "bundle_identifiers": [
                       "^com\\.mitchellh\\.ghostty$",
                       "^com\\.apple\\.Terminal$",
-                      "^com\\.googlecode\\.iterm2$",
-                      "^com\\.microsoft\\.VSCode$"
+                      "^com\\.googlecode\\.iterm2$"
                     ]
                   }
                 ]
@@ -913,8 +889,7 @@
                     "bundle_identifiers": [
                       "^com\\.mitchellh\\.ghostty$",
                       "^com\\.apple\\.Terminal$",
-                      "^com\\.googlecode\\.iterm2$",
-                      "^com\\.microsoft\\.VSCode$"
+                      "^com\\.googlecode\\.iterm2$"
                     ]
                   }
                 ]
@@ -946,8 +921,7 @@
                     "bundle_identifiers": [
                       "^com\\.mitchellh\\.ghostty$",
                       "^com\\.apple\\.Terminal$",
-                      "^com\\.googlecode\\.iterm2$",
-                      "^com\\.microsoft\\.VSCode$"
+                      "^com\\.googlecode\\.iterm2$"
                     ]
                   }
                 ]
@@ -979,8 +953,7 @@
                     "bundle_identifiers": [
                       "^com\\.mitchellh\\.ghostty$",
                       "^com\\.apple\\.Terminal$",
-                      "^com\\.googlecode\\.iterm2$",
-                      "^com\\.microsoft\\.VSCode$"
+                      "^com\\.googlecode\\.iterm2$"
                     ]
                   }
                 ]
@@ -1012,8 +985,7 @@
                     "bundle_identifiers": [
                       "^com\\.mitchellh\\.ghostty$",
                       "^com\\.apple\\.Terminal$",
-                      "^com\\.googlecode\\.iterm2$",
-                      "^com\\.microsoft\\.VSCode$"
+                      "^com\\.googlecode\\.iterm2$"
                     ]
                   }
                 ]
@@ -1045,8 +1017,7 @@
                     "bundle_identifiers": [
                       "^com\\.mitchellh\\.ghostty$",
                       "^com\\.apple\\.Terminal$",
-                      "^com\\.googlecode\\.iterm2$",
-                      "^com\\.microsoft\\.VSCode$"
+                      "^com\\.googlecode\\.iterm2$"
                     ]
                   }
                 ]
@@ -1078,8 +1049,7 @@
                     "bundle_identifiers": [
                       "^com\\.mitchellh\\.ghostty$",
                       "^com\\.apple\\.Terminal$",
-                      "^com\\.googlecode\\.iterm2$",
-                      "^com\\.microsoft\\.VSCode$"
+                      "^com\\.googlecode\\.iterm2$"
                     ]
                   }
                 ]
@@ -1111,8 +1081,7 @@
                     "bundle_identifiers": [
                       "^com\\.mitchellh\\.ghostty$",
                       "^com\\.apple\\.Terminal$",
-                      "^com\\.googlecode\\.iterm2$",
-                      "^com\\.microsoft\\.VSCode$"
+                      "^com\\.googlecode\\.iterm2$"
                     ]
                   }
                 ]
@@ -1144,8 +1113,7 @@
                     "bundle_identifiers": [
                       "^com\\.mitchellh\\.ghostty$",
                       "^com\\.apple\\.Terminal$",
-                      "^com\\.googlecode\\.iterm2$",
-                      "^com\\.microsoft\\.VSCode$"
+                      "^com\\.googlecode\\.iterm2$"
                     ]
                   }
                 ]
@@ -1177,8 +1145,7 @@
                     "bundle_identifiers": [
                       "^com\\.mitchellh\\.ghostty$",
                       "^com\\.apple\\.Terminal$",
-                      "^com\\.googlecode\\.iterm2$",
-                      "^com\\.microsoft\\.VSCode$"
+                      "^com\\.googlecode\\.iterm2$"
                     ]
                   }
                 ]
@@ -1210,8 +1177,7 @@
                     "bundle_identifiers": [
                       "^com\\.mitchellh\\.ghostty$",
                       "^com\\.apple\\.Terminal$",
-                      "^com\\.googlecode\\.iterm2$",
-                      "^com\\.microsoft\\.VSCode$"
+                      "^com\\.googlecode\\.iterm2$"
                     ]
                   }
                 ]
@@ -1248,8 +1214,7 @@
                     "bundle_identifiers": [
                       "^com\\.mitchellh\\.ghostty$",
                       "^com\\.apple\\.Terminal$",
-                      "^com\\.googlecode\\.iterm2$",
-                      "^com\\.microsoft\\.VSCode$"
+                      "^com\\.googlecode\\.iterm2$"
                     ]
                   }
                 ]
@@ -1281,8 +1246,7 @@
                     "bundle_identifiers": [
                       "^com\\.mitchellh\\.ghostty$",
                       "^com\\.apple\\.Terminal$",
-                      "^com\\.googlecode\\.iterm2$",
-                      "^com\\.microsoft\\.VSCode$"
+                      "^com\\.googlecode\\.iterm2$"
                     ]
                   }
                 ]
@@ -1314,8 +1278,7 @@
                     "bundle_identifiers": [
                       "^com\\.mitchellh\\.ghostty$",
                       "^com\\.apple\\.Terminal$",
-                      "^com\\.googlecode\\.iterm2$",
-                      "^com\\.microsoft\\.VSCode$"
+                      "^com\\.googlecode\\.iterm2$"
                     ]
                   }
                 ]
@@ -1722,6 +1685,43 @@
                       "^com\\.microsoft\\.edgemac",
                       "^com\\.brave\\.Browser",
                       "^company\\.thebrowser\\.Browser$"
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "Ctrl+Enter acts like Cmd+Enter, to force a send (not in terminals)",
+            "manipulators": [
+              {
+                "type": "basic",
+                "from": {
+                  "key_code": "return_or_enter",
+                  "modifiers": {
+                    "mandatory": [
+                      "left_control"
+                    ],
+                    "optional": [
+                      "shift"
+                    ]
+                  }
+                },
+                "to": [
+                  {
+                    "key_code": "return_or_enter",
+                    "modifiers": [
+                      "left_command"
+                    ]
+                  }
+                ],
+                "conditions": [
+                  {
+                    "type": "frontmost_application_unless",
+                    "bundle_identifiers": [
+                      "^com\\.mitchellh\\.ghostty$",
+                      "^com\\.apple\\.Terminal$",
+                      "^com\\.googlecode\\.iterm2$"
                     ]
                   }
                 ]
