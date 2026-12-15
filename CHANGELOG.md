@@ -6,9 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [3.4.4] - 2026-12-15
+
 ### Added
 
 - On a Mac, Ctrl+Enter acts like Cmd+Enter, to force a send in browsers and chat apps. It is left alone in terminals. ([#107])
+
+### Changed
+
+- On a Mac, the Ctrl key rules now also apply in VS Code. Only Ghostty, Terminal and iTerm2 are left alone ([#107]).
 
 ## [3.4.3] - 2026-12-15
 
@@ -212,7 +218,8 @@ First numbered release.
 - Keep all private values in one untracked file, `~/.zshrc.local`, and manage
   them with `secrets.sh` ([#6]).
 
-[Unreleased]: https://github.com/palewire/dotfiles/compare/3.4.3...HEAD
+[Unreleased]: https://github.com/palewire/dotfiles/compare/3.4.4...HEAD
+[3.4.4]: https://github.com/palewire/dotfiles/compare/3.4.3...3.4.4
 [3.4.3]: https://github.com/palewire/dotfiles/compare/3.4.2...3.4.3
 [3.4.2]: https://github.com/palewire/dotfiles/compare/3.4.1...3.4.2
 [3.4.1]: https://github.com/palewire/dotfiles/compare/3.4.0...3.4.1
