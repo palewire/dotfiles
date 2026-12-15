@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- On a Mac, the Delete key in Finder moves the selected files to the Trash, like in Ubuntu's file manager (it was Cmd+Backspace before). In Safari, Chrome, Firefox, Edge, Brave and Arc, F5 reloads the page and Ctrl+F5 or Shift+F5 reload without the cache. ([#101])
+
 ## [3.4.0] - 2026-12-15
 
 ### Added
@@ -232,3 +236,4 @@ First numbered release.
 [#95]: https://github.com/palewire/dotfiles/pull/95
 [#96]: https://github.com/palewire/dotfiles/pull/96
 [#99]: https://github.com/palewire/dotfiles/pull/99
+[#101]: https://github.com/palewire/dotfiles/pull/101
