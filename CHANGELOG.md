@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [3.4.2] - 2026-12-15
+
 ### Added
 
 - On a Mac, Ctrl+V pastes in Ghostty (Ctrl+Shift+C and V already copied and pasted). Plain Ctrl+C still stops a running command. ([#103])
@@ -200,7 +202,8 @@ First numbered release.
 - Keep all private values in one untracked file, `~/.zshrc.local`, and manage
   them with `secrets.sh` ([#6]).
 
-[Unreleased]: https://github.com/palewire/dotfiles/compare/3.4.1...HEAD
+[Unreleased]: https://github.com/palewire/dotfiles/compare/3.4.2...HEAD
+[3.4.2]: https://github.com/palewire/dotfiles/compare/3.4.1...3.4.2
 [3.4.1]: https://github.com/palewire/dotfiles/compare/3.4.0...3.4.1
 [3.4.0]: https://github.com/palewire/dotfiles/compare/3.3.0...3.4.0
 [3.3.0]: https://github.com/palewire/dotfiles/compare/3.2.0...3.3.0
