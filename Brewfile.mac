@@ -28,6 +28,7 @@ cask "google-chrome" unless File.exist?("/Applications/Google Chrome.app")
 cask "gcloud-cli"
 cask "font-ibm-plex-mono"
 cask "caffeine"
+cask "karabiner-elements"
 cask "notunes"
 cask "vlc"
 cask "qgis"

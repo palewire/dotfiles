@@ -143,6 +143,36 @@ The custom keys on the Ubuntu desktop live in two places, and both are saved in 
 - To change a key, change it in GNOME Settings (or edit `/etc/keyd/default.conf`), run `make capture-keys`, and commit the result. The repo is the source of truth: `make keys` puts back anything in these GNOME settings that differs from the saved file.
 - Why not `.xbindkeysrc`? It cannot catch global key presses on Wayland, so it was retired. If an old `~/.xbindkeysrc` link is still there, remove it, and run `sudo apt remove xbindkeys` if you want the program gone too.
 
+## Desktop keys (Mac)
+
+A Mac gets the same feel as the Ubuntu desktop from the free Karabiner-Elements app (installed by `Brewfile.mac`) and a Cocoa key bindings file. Both are saved under `mac/` and copied into place by `scripts/mac-keys.sh`:
+
+| Key | What it does |
+|---|---|
+| Ctrl+A, B, C, D, F, G, I, L, N, O, P, Q, R, S, T, U, V, W, X, Z, comma, plus, minus, 0 to 9 | Act like Cmd, so Ctrl+Q quits an app and Ctrl+W closes a window or tab. Ctrl+Y is redo |
+| Ctrl+Left, Right, Backspace | Move or delete by whole word |
+| Ctrl+Shift+C and V in Ghostty | Copy and paste. Ctrl+C still stops a running command |
+| Tap Cmd alone | Opens Spotlight |
+| Alt+Tab, Alt+F4 | Switch apps, close the window |
+| F9, F10, F11, F12 | Play or pause, mute, volume down, volume up |
+| Tap Right Cmd alone | Opens Ghostty, or brings it to the front if it is already open |
+| Right Option | Compose key |
+| Print Screen | Opens the screenshot toolbar (Cmd+Shift+5) |
+| Scroll Lock | Opens Calculator |
+| Pause | Opens System Settings |
+| Menu | Starts and stops macOS Dictation (Myna on Ubuntu) |
+| Cmd+Up, Cmd+Down | Mission Control and App Exposé (window management belongs to the Cmd key, as on GNOME) |
+| Cmd+Page Up, Page Down | Switch Spaces |
+| Ctrl+Up, Ctrl+Down | Left free for apps. In Teams, Ctrl+Up presses the Up arrow, which edits your last message from an empty message box |
+| Any screenshot | Saved to `~/Pictures/Screenshots` and also copied to the clipboard, so Ctrl+V pastes it (like GNOME). A small launchd job, `com.palewire.screenshot-clipboard`, does the copying |
+| Mouse wheel | Scrolls like Ubuntu (natural scrolling off; the trackpad changes too) |
+
+- The Ctrl remaps are switched off in Ghostty, Terminal, iTerm2 and VS Code, so Ctrl+C keeps meaning "interrupt" there.
+- macOS has no Compose key, so Right Option is built from two parts. Karabiner turns Right Option into a spare key, and the keyboard layout `mac/US-Compose.keylayout` (the normal US layout plus about 100 Compose sequences) turns that key into a Compose key. Tap Right Option, let go, then type the sequence one key at a time: `'` then `e` gives é, `-` `-` `-` gives an em dash, `o` `c` gives ©. Because it is a keyboard layout, it works in every app, including terminals and Chrome-based apps such as Claude and Slack. Add the layout once in System Settings > Keyboard > Input Sources > Edit > + > Others > US Compose (log out and back in if it is not listed), then pick it from the input menu. Edit the sequences with the free Ukelele app.
+- `make keys` applies the Karabiner rules and the layout. Whatever was there before is saved in `~/.local/share/dotfiles-mac-keys/`. The first time, open Karabiner-Elements and approve its system permissions in System Settings (Privacy & Security, Input Monitoring) and Login Items.
+- To change a key, change it in Karabiner-Elements, run `make capture-keys`, and commit the result.
+- Print Screen, Scroll Lock and Pause only work on a keyboard that has those keys. The Menu key needs Dictation turned on in System Settings > Keyboard > Dictation.
+
 ## Ghostty and Byobu
 
 The shared Ghostty config uses IBM Plex Mono and a dark Catppuccin theme and window regardless of the system appearance. It keeps the existing notification preferences. Its scrollback limit is 100,000,000 **bytes** (about 95 MiB), not lines. The other shared defaults match the Ubuntu desktop: 14 point font, 90% window opacity, no cursor blink, and mouse scrolling at twice the normal speed. Byobu keeps its own history separately; use its copy mode to scroll through it.

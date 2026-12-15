@@ -16,6 +16,7 @@ update: ## Pull the latest repo, update the tools, relink, and show which secret
 	./secrets.sh list
 	[ "$$(uname -s)" != Linux ] || ./scripts/desktop-apps.sh update
 	[ "$$(uname -s)" != Linux ] || ./scripts/linux-keys.sh
+	[ "$$(uname -s)" != Darwin ] || ./scripts/mac-keys.sh
 	[ "$$(uname -s)" != Darwin ] || brew bundle --file=Brewfile.mac
 
 install: ## Link the files into your home folder and build the Claude settings
@@ -36,11 +37,13 @@ desktop-apps: ## Install or update desktop apps from official sources
 	[ "$$(uname -s)" != Darwin ] || brew bundle --file=Brewfile.mac
 	[ "$$(uname -s)" != Linux ] || ./scripts/desktop-apps.sh update
 
-keys: ## Apply the Ubuntu desktop keys: GNOME shortcuts and the keyd remap
+keys: ## Apply the desktop keys: GNOME and keyd on Ubuntu, Karabiner and Compose on a Mac
 	./scripts/linux-keys.sh
+	./scripts/mac-keys.sh
 
 capture-keys: ## Save this desktop's current keys into the repo (then review the git diff)
 	./scripts/linux-keys.sh capture
+	./scripts/mac-keys.sh capture
 
 deployment-tools: ## Install or update Cloudflare and Vercel CLIs
 	./scripts/deployment-tools.sh

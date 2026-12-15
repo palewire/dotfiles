@@ -165,8 +165,9 @@ while IFS= read -r f; do
   [[ "$f" == tests/* || "$f" == .github/* ]] && skip=true
   # Internal helpers are not dotfiles and must never be linked into HOME.
   [[ "$f" == scripts/* ]] && skip=true
-  # Desktop key settings are copied into place by scripts/linux-keys.sh, not linked.
-  [[ "$f" == linux/* ]] && skip=true
+  # Desktop key settings are copied into place by scripts/linux-keys.sh and
+  # scripts/mac-keys.sh, not linked.
+  [[ "$f" == linux/* || "$f" == mac/* ]] && skip=true
   for s in "${SKIP[@]}"; do [[ "$f" == "$s" ]] && skip=true; done
   $skip || link "$f"
 done < <(git ls-files)
