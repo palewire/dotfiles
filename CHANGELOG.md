@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [3.4.0] - 2026-12-15
+
 ### Added
 
 - On a Mac, `make keys` (and `make update`) now sets up Ubuntu-style keys with Karabiner-Elements: Ctrl+C, V, X and friends work like Cmd (so Ctrl+Q quits and Ctrl+W closes) (not in terminals or VS Code), tapping Cmd opens Spotlight, Alt+Tab switches apps, F9 to F12 control music and volume, tapping Right Cmd opens Ghostty (or brings it forward), and tapping Print Screen, Scroll Lock, Pause and Menu opens the screenshot toolbar, Calculator and System Settings and starts Dictation, window management moves to the Cmd key (Cmd+Up is Mission Control, Cmd+Down is App Exposé, Cmd+Page Up and Down switch Spaces) so Ctrl+Up and Down reach apps, every screenshot is saved to `~/Pictures/Screenshots` and also copied to the clipboard, the mouse wheel scrolls like Ubuntu (natural scrolling off), and Right Option is a Compose key that works in every app (through a small keyboard layout, `mac/US-Compose.keylayout`, that you add once in System Settings). The settings live in `mac/`, and `make capture-keys` saves changes back. `Brewfile.mac` installs Karabiner-Elements ([#99]).
@@ -188,7 +190,8 @@ First numbered release.
 - Keep all private values in one untracked file, `~/.zshrc.local`, and manage
   them with `secrets.sh` ([#6]).
 
-[Unreleased]: https://github.com/palewire/dotfiles/compare/3.3.0...HEAD
+[Unreleased]: https://github.com/palewire/dotfiles/compare/3.4.0...HEAD
+[3.4.0]: https://github.com/palewire/dotfiles/compare/3.3.0...3.4.0
 [3.3.0]: https://github.com/palewire/dotfiles/compare/3.2.0...3.3.0
 [3.2.0]: https://github.com/palewire/dotfiles/compare/3.1.1...3.2.0
 [3.1.1]: https://github.com/palewire/dotfiles/compare/3.1.0...3.1.1
