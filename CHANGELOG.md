@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [3.4.3] - 2026-12-15
+
 ### Fixed
 
 - The Codex desktop app can find the company gateway token. It is started from the Dock, so it never saw `TR_GATEWAY_TOKEN` from `~/.zshrc.local` and could not sign in to the gateway. `~/.codex/config.toml` now runs `scripts/gateway-token.sh` to get the token, and `./install.sh` builds new configs that way. An existing config is not rewritten: replace its `env_key = "TR_GATEWAY_TOKEN"` line with the `[model_providers.tr.auth]` block from `scripts/codex-config.toml` ([#105]).
@@ -206,7 +208,8 @@ First numbered release.
 - Keep all private values in one untracked file, `~/.zshrc.local`, and manage
   them with `secrets.sh` ([#6]).
 
-[Unreleased]: https://github.com/palewire/dotfiles/compare/3.4.2...HEAD
+[Unreleased]: https://github.com/palewire/dotfiles/compare/3.4.3...HEAD
+[3.4.3]: https://github.com/palewire/dotfiles/compare/3.4.2...3.4.3
 [3.4.2]: https://github.com/palewire/dotfiles/compare/3.4.1...3.4.2
 [3.4.1]: https://github.com/palewire/dotfiles/compare/3.4.0...3.4.1
 [3.4.0]: https://github.com/palewire/dotfiles/compare/3.3.0...3.4.0
