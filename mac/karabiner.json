@@ -1575,6 +1575,131 @@
                 ]
               }
             ]
+          },
+          {
+            "description": "Finder: the Delete key moves the selected files to the Trash",
+            "manipulators": [
+              {
+                "type": "basic",
+                "from": {
+                  "key_code": "delete_forward"
+                },
+                "to": [
+                  {
+                    "key_code": "delete_or_backspace",
+                    "modifiers": [
+                      "left_command"
+                    ]
+                  }
+                ],
+                "conditions": [
+                  {
+                    "type": "frontmost_application_if",
+                    "bundle_identifiers": [
+                      "^com\\.apple\\.finder$"
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "Browsers: F5 reloads the page, Ctrl+F5 and Shift+F5 reload without the cache",
+            "manipulators": [
+              {
+                "type": "basic",
+                "from": {
+                  "key_code": "f5",
+                  "modifiers": {
+                    "mandatory": [
+                      "control"
+                    ]
+                  }
+                },
+                "to": [
+                  {
+                    "key_code": "r",
+                    "modifiers": [
+                      "left_command",
+                      "left_shift"
+                    ]
+                  }
+                ],
+                "conditions": [
+                  {
+                    "type": "frontmost_application_if",
+                    "bundle_identifiers": [
+                      "^org\\.mozilla\\.firefox",
+                      "^com\\.google\\.Chrome",
+                      "^com\\.apple\\.Safari$",
+                      "^com\\.microsoft\\.edgemac",
+                      "^com\\.brave\\.Browser",
+                      "^company\\.thebrowser\\.Browser$"
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "basic",
+                "from": {
+                  "key_code": "f5",
+                  "modifiers": {
+                    "mandatory": [
+                      "shift"
+                    ]
+                  }
+                },
+                "to": [
+                  {
+                    "key_code": "r",
+                    "modifiers": [
+                      "left_command",
+                      "left_shift"
+                    ]
+                  }
+                ],
+                "conditions": [
+                  {
+                    "type": "frontmost_application_if",
+                    "bundle_identifiers": [
+                      "^org\\.mozilla\\.firefox",
+                      "^com\\.google\\.Chrome",
+                      "^com\\.apple\\.Safari$",
+                      "^com\\.microsoft\\.edgemac",
+                      "^com\\.brave\\.Browser",
+                      "^company\\.thebrowser\\.Browser$"
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "basic",
+                "from": {
+                  "key_code": "f5"
+                },
+                "to": [
+                  {
+                    "key_code": "r",
+                    "modifiers": [
+                      "left_command"
+                    ]
+                  }
+                ],
+                "conditions": [
+                  {
+                    "type": "frontmost_application_if",
+                    "bundle_identifiers": [
+                      "^org\\.mozilla\\.firefox",
+                      "^com\\.google\\.Chrome",
+                      "^com\\.apple\\.Safari$",
+                      "^com\\.microsoft\\.edgemac",
+                      "^com\\.brave\\.Browser",
+                      "^company\\.thebrowser\\.Browser$"
+                    ]
+                  }
+                ]
+              }
+            ]
           }
         ]
       },
