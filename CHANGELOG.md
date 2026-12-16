@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- On a Mac, the Menu key now starts and stops dictation in Handy, a free open-source app that runs NVIDIA's Parakeet speech model on the Mac, instead of Apple Dictation. `Brewfile.mac` installs Handy. After installing, set its shortcut once by pressing the Menu key in its settings ([#110]).
+
 ### Fixed
 
 - On a Mac, the desk USB keyboard's F1 to F12 keys are plain function keys, so Byobu's F2, F3, F4 and F12 work. They were being turned into brightness and volume keys. The MacBook's own keyboard is unchanged. ([#109])
@@ -273,3 +277,4 @@ First numbered release.
 [#105]: https://github.com/palewire/dotfiles/pull/105
 [#107]: https://github.com/palewire/dotfiles/pull/107
 [#109]: https://github.com/palewire/dotfiles/pull/109
+[#110]: https://github.com/palewire/dotfiles/pull/110

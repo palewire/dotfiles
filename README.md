@@ -161,7 +161,7 @@ A Mac gets the same feel as the Ubuntu desktop from the free Karabiner-Elements 
 | Print Screen | Opens the screenshot toolbar (Cmd+Shift+5) |
 | Scroll Lock | Opens Calculator |
 | Pause | Opens System Settings |
-| Menu | Starts and stops macOS Dictation (Myna on Ubuntu) |
+| Menu | Starts and stops Handy dictation (Myna on Ubuntu) |
 | Cmd+Up, Cmd+Down | Mission Control and App Exposé (window management belongs to the Cmd key, as on GNOME) |
 | Cmd+Page Up, Page Down | Switch Spaces |
 | Ctrl+Up, Ctrl+Down | Left free for apps. In Teams, Ctrl+Up presses the Up arrow, which edits your last message from an empty message box |
@@ -175,7 +175,7 @@ A Mac gets the same feel as the Ubuntu desktop from the free Karabiner-Elements 
 - macOS has no Compose key, so Right Option is built from two parts. Karabiner turns Right Option into a spare key, and the keyboard layout `mac/US-Compose.keylayout` (the normal US layout plus about 100 Compose sequences) turns that key into a Compose key. Tap Right Option, let go, then type the sequence one key at a time: `'` then `e` gives é, `-` `-` `-` gives an em dash, `o` `c` gives ©. Because it is a keyboard layout, it works in every app, including terminals and Chrome-based apps such as Claude and Slack. Add the layout once in System Settings > Keyboard > Input Sources > Edit > + > Others > US Compose (log out and back in if it is not listed), then pick it from the input menu. Edit the sequences with the free Ukelele app.
 - `make keys` applies the Karabiner rules and the layout. Whatever was there before is saved in `~/.local/share/dotfiles-mac-keys/`. The first time, open Karabiner-Elements and approve its system permissions in System Settings (Privacy & Security, Input Monitoring) and Login Items.
 - To change a key, change it in Karabiner-Elements, run `make capture-keys`, and commit the result.
-- Print Screen, Scroll Lock and Pause only work on a keyboard that has those keys. The Menu key needs Dictation turned on in System Settings > Keyboard > Dictation.
+- Print Screen, Scroll Lock and Pause only work on a keyboard that has those keys. The Menu key needs Handy (`brew install --cask handy`, in `Brewfile.mac`). In Handy's settings, click the shortcut field and press Menu once; it records Fn+F18. Handy runs the Parakeet model on the Mac, so nothing is sent out. Turn macOS Dictation off in System Settings > Keyboard > Dictation so the two don't both listen.
 
 ## Ghostty and Byobu
 

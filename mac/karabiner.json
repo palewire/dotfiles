@@ -1566,7 +1566,7 @@
             ]
           },
           {
-            "description": "Menu key toggles macOS Dictation, like Myna on Ubuntu",
+            "description": "Menu key sends F18, which Handy uses to start and stop dictation, like Myna on Ubuntu",
             "manipulators": [
               {
                 "type": "basic",
@@ -1575,7 +1575,7 @@
                 },
                 "to": [
                   {
-                    "consumer_key_code": "dictation"
+                    "key_code": "f18"
                   }
                 ]
               }
