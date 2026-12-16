@@ -155,7 +155,7 @@ A Mac gets the same feel as the Ubuntu desktop from the free Karabiner-Elements 
 | Ctrl+V, Ctrl+Shift+C and V in Ghostty | Paste, copy and paste. Selected text is also copied by itself, and Ctrl+C still stops a running command |
 | Tap Cmd alone | Opens Spotlight |
 | Alt+Tab, Alt+F4 | Switch apps, close the window |
-| F9, F10, F11, F12 | Play or pause, mute, volume down, volume up |
+| F9, F10, F11, F12 | Play or pause, mute, volume down, volume up (not on the SONiX desk keyboard, where F1 to F12 stay plain function keys) |
 | Tap Right Cmd alone | Opens Ghostty, or brings it to the front if it is already open |
 | Right Option | Compose key |
 | Print Screen | Opens the screenshot toolbar (Cmd+Shift+5) |
@@ -170,6 +170,7 @@ A Mac gets the same feel as the Ubuntu desktop from the free Karabiner-Elements 
 | Delete in Finder | Moves the selected files to the Trash |
 | Mouse wheel | Scrolls like Ubuntu (natural scrolling off; the trackpad changes too) |
 
+- The SONiX USB keyboard on the desk (vendor 3141, product 30354 in `mac/karabiner.json`) sends F1 to F12 as plain function keys, so Byobu's F2, F3, F4 and F12 work without holding Fn. The MacBook's own keyboard keeps brightness and volume on its top row. For a different external keyboard, add another entry under `devices` with its own IDs (Karabiner-Elements > Devices shows them).
 - The Ctrl remaps are switched off in Ghostty, Terminal and iTerm2, so Ctrl+C keeps meaning "interrupt" there.
 - macOS has no Compose key, so Right Option is built from two parts. Karabiner turns Right Option into a spare key, and the keyboard layout `mac/US-Compose.keylayout` (the normal US layout plus about 100 Compose sequences) turns that key into a Compose key. Tap Right Option, let go, then type the sequence one key at a time: `'` then `e` gives é, `-` `-` `-` gives an em dash, `o` `c` gives ©. Because it is a keyboard layout, it works in every app, including terminals and Chrome-based apps such as Claude and Slack. Add the layout once in System Settings > Keyboard > Input Sources > Edit > + > Others > US Compose (log out and back in if it is not listed), then pick it from the input menu. Edit the sequences with the free Ukelele app.
 - `make keys` applies the Karabiner rules and the layout. Whatever was there before is saved in `~/.local/share/dotfiles-mac-keys/`. The first time, open Karabiner-Elements and approve its system permissions in System Settings (Privacy & Security, Input Monitoring) and Login Items.
