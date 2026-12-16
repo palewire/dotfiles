@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- On a Mac, the desk USB keyboard's F1 to F12 keys are plain function keys, so Byobu's F2, F3, F4 and F12 work. They were being turned into brightness and volume keys. The MacBook's own keyboard is unchanged. ([#109])
+
 ## [3.4.4] - 2026-12-15
 
 ### Added
@@ -268,3 +272,4 @@ First numbered release.
 [#103]: https://github.com/palewire/dotfiles/pull/103
 [#105]: https://github.com/palewire/dotfiles/pull/105
 [#107]: https://github.com/palewire/dotfiles/pull/107
+[#109]: https://github.com/palewire/dotfiles/pull/109
