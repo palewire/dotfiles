@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [3.4.5] - 2026-12-16
+
 ### Changed
 
 - On a Mac, the Menu key now starts and stops dictation in Handy, a free open-source app that runs NVIDIA's Parakeet speech model on the Mac, instead of Apple Dictation. `Brewfile.mac` installs Handy. After installing, set its shortcut once by pressing the Menu key in its settings ([#110]).
@@ -226,7 +228,8 @@ First numbered release.
 - Keep all private values in one untracked file, `~/.zshrc.local`, and manage
   them with `secrets.sh` ([#6]).
 
-[Unreleased]: https://github.com/palewire/dotfiles/compare/3.4.4...HEAD
+[Unreleased]: https://github.com/palewire/dotfiles/compare/3.4.5...HEAD
+[3.4.5]: https://github.com/palewire/dotfiles/compare/3.4.4...3.4.5
 [3.4.4]: https://github.com/palewire/dotfiles/compare/3.4.3...3.4.4
 [3.4.3]: https://github.com/palewire/dotfiles/compare/3.4.2...3.4.3
 [3.4.2]: https://github.com/palewire/dotfiles/compare/3.4.1...3.4.2
