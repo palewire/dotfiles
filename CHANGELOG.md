@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- On a Mac, the desk USB keyboard's F9 to F12 keys now play or pause, mute, lower the volume and raise the volume. F1 to F8 stay plain function keys.
+
 ## [3.4.5] - 2026-12-16
 
 ### Changed

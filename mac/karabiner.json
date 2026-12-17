@@ -1381,17 +1381,6 @@
                   {
                     "consumer_key_code": "play_or_pause"
                   }
-                ],
-                "conditions": [
-                  {
-                    "type": "device_unless",
-                    "identifiers": [
-                      {
-                        "vendor_id": 3141,
-                        "product_id": 30354
-                      }
-                    ]
-                  }
                 ]
               },
               {
@@ -1407,17 +1396,6 @@
                 "to": [
                   {
                     "consumer_key_code": "mute"
-                  }
-                ],
-                "conditions": [
-                  {
-                    "type": "device_unless",
-                    "identifiers": [
-                      {
-                        "vendor_id": 3141,
-                        "product_id": 30354
-                      }
-                    ]
                   }
                 ]
               },
@@ -1435,17 +1413,6 @@
                   {
                     "consumer_key_code": "volume_decrement"
                   }
-                ],
-                "conditions": [
-                  {
-                    "type": "device_unless",
-                    "identifiers": [
-                      {
-                        "vendor_id": 3141,
-                        "product_id": 30354
-                      }
-                    ]
-                  }
                 ]
               },
               {
@@ -1461,17 +1428,6 @@
                 "to": [
                   {
                     "consumer_key_code": "volume_increment"
-                  }
-                ],
-                "conditions": [
-                  {
-                    "type": "device_unless",
-                    "identifiers": [
-                      {
-                        "vendor_id": 3141,
-                        "product_id": 30354
-                      }
-                    ]
                   }
                 ]
               }
