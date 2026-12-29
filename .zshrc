@@ -258,6 +258,18 @@ if [[ -f "$HOME/.company-ca/ca-bundle.pem" ]]; then
   export SSL_CERT_FILE="${SSL_CERT_FILE:-$HOME/.company-ca/ca-bundle.pem}"
 fi
 
+# A dropped SSH session can't switch off what the far side switched on, so
+# moving the mouse types junk like "0;56;19M". ssh exits 255 when the
+# connection fails; turn off mouse, focus and extended-key reporting then.
+ssh() {
+  command ssh "$@"
+  local rc=$?
+  if (( rc == 255 )) && [[ -t 1 ]]; then
+    printf '\e[?1000l\e[?1002l\e[?1003l\e[?1006l\e[?1004l\e[?1047l\e[?25h\e[>4;0m\e[<u'
+  fi
+  return $rc
+}
+
 # Work settings (the company AI gateway, tokens) live in ~/.zshrc.local, which
 # is not tracked. See the README.
 [[ -f ~/.zshrc.local ]] && source ~/.zshrc.local

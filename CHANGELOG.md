@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- When an SSH connection drops, the terminal is reset so moving the mouse no longer types junk characters.
+
 ### Changed
 
 - On a Mac, the desk USB keyboard's F9 to F12 keys now play or pause, mute, lower the volume and raise the volume. F1 to F8 stay plain function keys.
